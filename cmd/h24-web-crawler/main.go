@@ -1,10 +1,17 @@
 package main
 
 import (
-	"fmt"
+	"html/template"
 	"log"
 	"net/http"
 	"os"
+	"time"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
+	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
+	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
 
 func main() {
@@ -13,16 +20,20 @@ func main() {
 		port = "8080"
 	}
 
+	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
+
+	httpClient := &http.Client{Timeout: 10 * time.Second}
+	fetcher := crawler.NewHTTPFetcher(httpClient)
+	analyzer := parser.NewHTMLAnalyzer()
+	service := application.NewAnalyzerService(fetcher, analyzer)
+
+	handler := infrahttp.NewHandler(service, tmpl)
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /", handleIndex)
+	handler.RegisterRoutes(mux)
 
 	addr := ":" + port
 	log.Printf("starting server on %s", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}
-}
-
-func handleIndex(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprint(w, "h24-web-crawler is running")
 }
