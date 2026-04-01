@@ -44,7 +44,7 @@ Produces the `./h24-web-crawler` binary.
 make ci
 ```
 
-Runs: `fmt` → `vet` → `lint` → `test` → `build`.
+Runs: `fmt-check` → `vet` → `lint` → `test` → `build`.
 
 ## Make Targets
 
@@ -60,7 +60,30 @@ Runs: `fmt` → `vet` → `lint` → `test` → `build`.
 | `make docker-up` | Build and start via Docker Compose |
 | `make docker-down` | Stop Docker Compose services |
 | `make clean` | Remove build artifacts |
+| `make fmt-check` | Verify all files are formatted |
 | `make ci` | Run full CI pipeline locally |
+| `make install-hooks` | Install git pre-commit hook |
+
+## Git Hooks
+
+Install the pre-commit hook to catch formatting and lint issues before committing:
+
+```bash
+make install-hooks
+```
+
+The hook runs static analysis only (no tests) and gracefully skips checks if tools are missing.
+
+## Configuration
+
+Environment variables can be set directly or via an optional `.env` file in the project root:
+
+```bash
+cp .env.example .env   # copy the template
+# edit .env as needed
+```
+
+If no `.env` file exists, the application falls back to system environment variables and defaults.
 
 ## Environment Variables
 
