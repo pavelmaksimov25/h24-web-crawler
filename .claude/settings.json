@@ -1,0 +1,51 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | { read -r f; case \"$f\" in *.go) gofmt -w \"$f\" 2>/dev/null ;; esac; } || true",
+            "statusMessage": "Formatting Go code..."
+          },
+          {
+            "type": "command",
+            "command": "jq -r '.tool_input.file_path // .tool_response.filePath' | { read -r f; case \"$f\" in *.go|*.html) echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"REMINDER: You just modified a source file. If this change affects behavior, public API, or project structure — update internal documentation (CLAUDE.md, docs/, or README.md) before moving on. Documentation must stay in sync with every code change.\"}}' ;; *) echo '{}' ;; esac; }",
+            "statusMessage": "Checking documentation requirements..."
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit:*)",
+            "command": "if [ -f go.mod ]; then go vet ./... 2>&1 && go test -race ./... 2>&1 && { command -v golangci-lint > /dev/null && golangci-lint run ./... 2>&1 || ! command -v golangci-lint > /dev/null; }; fi",
+            "timeout": 120,
+            "statusMessage": "Running tests and quality checks before commit..."
+          }
+        ]
+      }
+    ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "permissions": {
+    "allow": [
+      "Bash(go:*)",
+      "Bash(gofmt:*)",
+      "Bash(golangci-lint:*)",
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)",
+      "Bash(docker compose:*)",
+      "Bash(make:*)",
+      "Bash(git:*)"
+    ]
+  }
+}

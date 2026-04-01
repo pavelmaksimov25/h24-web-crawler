@@ -1,7 +1,5 @@
 # h24-web-crawler
 
-
-
 # Task
 
 ### Name
