@@ -25,7 +25,7 @@ docker compose down
 ## Run with Go
 
 ```bash
-go run .
+go run ./cmd/h24-web-crawler
 ```
 
 App starts at [http://localhost:8080](http://localhost:8080).
