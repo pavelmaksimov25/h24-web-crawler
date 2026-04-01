@@ -44,6 +44,27 @@ func TestAnalyzerService_Analyze(t *testing.T) {
 			wantInfo: domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5"},
 		},
 		{
+			name:     "valid URL with path",
+			url:      "https://example.com/page",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Page", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com/page", Title: "Page", HTMLVersion: "HTML5"},
+		},
+		{
+			name:     "valid URL with query string",
+			url:      "https://example.com/search?q=go",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Search", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com/search?q=go", Title: "Search", HTMLVersion: "HTML5"},
+		},
+		{
+			name:     "valid http URL",
+			url:      "http://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "HTTP", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "http://example.com", Title: "HTTP", HTMLVersion: "HTML5"},
+		},
+		{
 			name:     "invalid URL",
 			url:      "not-a-url",
 			fetcher:  &stubFetcher{},
@@ -119,5 +140,21 @@ func TestAnalyzerService_Analyze(t *testing.T) {
 				t.Errorf("Analyze(%q) = %+v, want %+v", tt.url, got, tt.wantInfo)
 			}
 		})
+	}
+}
+
+func TestAnalyzerService_Analyze_CanceledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	// Use a slow fetcher stub that respects context
+	fetcher := &stubFetcher{body: "<html></html>"}
+	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T"}}
+	svc := application.NewAnalyzerService(fetcher, analyzer)
+
+	_, err := svc.Analyze(ctx, "https://example.com")
+
+	if !errors.Is(err, domain.ErrFetchFailed) {
+		t.Fatalf("Analyze() with canceled context: error = %v, want %v", err, domain.ErrFetchFailed)
 	}
 }

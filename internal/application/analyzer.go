@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
@@ -37,8 +38,8 @@ func validateURL(rawURL string) error {
 	return nil
 }
 
-// Analyze validates the URL, then fetches and analyzes the page concurrently
-// with context cancellation support.
+// Analyze validates the URL, then fetches and analyzes the page in a
+// background goroutine with context cancellation support.
 func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.PageInfo, error) {
 	if err := validateURL(rawURL); err != nil {
 		return domain.PageInfo{}, err
@@ -68,6 +69,12 @@ func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.Pa
 	case r := <-ch:
 		return r.info, r.err
 	case <-ctx.Done():
-		return domain.PageInfo{}, ctx.Err()
+		// Prefer the goroutine result if it completed at the same time as cancellation.
+		select {
+		case r := <-ch:
+			return r.info, r.err
+		default:
+			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrFetchFailed, ctx.Err())
+		}
 	}
 }
