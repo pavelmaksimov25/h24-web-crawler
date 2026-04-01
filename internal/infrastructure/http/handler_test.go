@@ -33,9 +33,27 @@ func (a *stubAnalyzer) Analyze(_ context.Context, _ string) (domain.PageInfo, er
 	return a.info, a.err
 }
 
+type stubLinkAnalyzer struct {
+	analysis domain.LinkAnalysis
+	err      error
+}
+
+func (la *stubLinkAnalyzer) AnalyzeLinks(_ context.Context, _ string, _ string) (domain.LinkAnalysis, error) {
+	return la.analysis, la.err
+}
+
+type stubLinkChecker struct {
+	inaccessible int
+	err          error
+}
+
+func (lc *stubLinkChecker) CheckLinks(_ context.Context, _ []string) (int, error) {
+	return lc.inaccessible, lc.err
+}
+
 func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Handler, *http.ServeMux) {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
-	svc := application.NewAnalyzerService(fetcher, analyzer)
+	svc := application.NewAnalyzerService(fetcher, analyzer, &stubLinkAnalyzer{}, &stubLinkChecker{})
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
