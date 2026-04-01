@@ -1,34 +1,21 @@
 # h24-web-crawler
 
-# Task
+Web application for analyzing webpages by URL. Submit a URL, get back HTML version, title, heading counts, link analysis (internal/external/inaccessible), and login form detection.
 
-### Name
-Web-application for analyzing Webpages
+**Tech stack:** Go 1.25+ and HTMX.
 
-### Objective 
-The objective is to build a web application that does an analysis of a web-page/URL. The application should show a form with a text field in which users can type in the URL of the webpage to be analyzed. Additionally to the form, it should contain a button to
-send a request to the server.
+## Getting Started
 
-### Requirements
+See [docs/quickstart.md](docs/quickstart.md) for setup instructions (Docker or bare Go).
 
-After processing the results should be shown to the user. Results should contain next
-information:
-- What HTML version has the document?
-- What is the page title?
-- How many headings of what level are in the document?
-- How many internal and external links are in the document? Are there any
-inaccessible links and how many?
-- Does the page contain a login form?
+## Requirements
 
-In case the URL given by the user is not reachable an error message should be presented to
-a user. The message should contain the HTTP status code and a useful error description.
-Restrictions
-- The application should be written in Golang
-- The application must be put under git control
-- You can use whatever libraries/tools/AI you want
+See [docs/requirements.md](docs/requirements.md) for the full functional and technical specification.
 
+## Development
 
-### Submission
-Please provide the result as a git repo bundled with:
-- A short text document that lists the main steps of building/deploying your solution as well as all assumptions/decisions you made in case of unclear requirements or missing information
-- Suggestions on possible improvements of the application
+This project follows strict TDD. See [CLAUDE.md](CLAUDE.md) for development practices, coding standards, and CI expectations.
+
+## License
+
+See [LICENSE](LICENSE).
