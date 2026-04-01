@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -13,7 +14,7 @@ type stubFetcher struct {
 	err  error
 }
 
-func (f *stubFetcher) Fetch(_ string) (string, error) {
+func (f *stubFetcher) Fetch(_ context.Context, _ string) (string, error) {
 	return f.body, f.err
 }
 
@@ -22,7 +23,7 @@ type stubAnalyzer struct {
 	err  error
 }
 
-func (a *stubAnalyzer) Analyze(_ string) (domain.PageInfo, error) {
+func (a *stubAnalyzer) Analyze(_ context.Context, _ string) (domain.PageInfo, error) {
 	return a.info, a.err
 }
 
@@ -75,7 +76,7 @@ func TestAnalyzerService_Analyze(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			svc := application.NewAnalyzerService(tt.fetcher, tt.analyzer)
-			got, err := svc.Analyze(tt.url)
+			got, err := svc.Analyze(context.Background(), tt.url)
 
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {

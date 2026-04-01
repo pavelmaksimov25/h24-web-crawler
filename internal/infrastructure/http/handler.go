@@ -28,7 +28,7 @@ func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
 // HandleAnalyze processes the form submission, runs analysis, returns results partial.
 func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 	rawURL := r.FormValue("url")
-	result, err := h.analyzer.Analyze(rawURL)
+	result, err := h.analyzer.Analyze(r.Context(), rawURL)
 	if err != nil {
 		statusCode := http.StatusInternalServerError
 		errMsg := "An unexpected error occurred."

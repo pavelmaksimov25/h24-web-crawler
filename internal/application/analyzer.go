@@ -1,6 +1,10 @@
 package application
 
-import "github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+import (
+	"context"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+)
 
 // AnalyzerService orchestrates the URL analysis workflow.
 type AnalyzerService struct {
@@ -13,19 +17,37 @@ func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer) *AnalyzerSe
 	return &AnalyzerService{fetcher: f, analyzer: a}
 }
 
-// Analyze validates the URL, fetches the page, parses it, and returns results.
-func (s *AnalyzerService) Analyze(rawURL string) (domain.PageInfo, error) {
+// Analyze validates the URL, then fetches and analyzes the page concurrently
+// with context cancellation support.
+func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.PageInfo, error) {
 	if err := domain.ValidateURL(rawURL); err != nil {
 		return domain.PageInfo{}, err
 	}
-	body, err := s.fetcher.Fetch(rawURL)
-	if err != nil {
-		return domain.PageInfo{}, err
+
+	type result struct {
+		info domain.PageInfo
+		err  error
 	}
-	info, err := s.analyzer.Analyze(body)
-	if err != nil {
-		return domain.PageInfo{}, err
+	ch := make(chan result, 1)
+	go func() {
+		body, err := s.fetcher.Fetch(ctx, rawURL)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info, err := s.analyzer.Analyze(ctx, body)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info.URL = rawURL
+		ch <- result{info: info}
+	}()
+
+	select {
+	case r := <-ch:
+		return r.info, r.err
+	case <-ctx.Done():
+		return domain.PageInfo{}, ctx.Err()
 	}
-	info.URL = rawURL
-	return info, nil
 }
