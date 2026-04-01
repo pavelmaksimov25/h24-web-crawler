@@ -24,6 +24,7 @@ func (a *HTMLAnalyzer) Analyze(htmlBody string) (domain.PageInfo, error) {
 	}
 	return domain.PageInfo{
 		HTMLVersion: detectHTMLVersion(doc),
+		Title:       extractTitle(doc),
 	}, nil
 }
 
@@ -61,6 +62,28 @@ func classifyDoctype(n *html.Node) string {
 	default:
 		return "Unknown"
 	}
+}
+
+func extractTitle(n *html.Node) string {
+	if n.Type == html.ElementNode && n.Data == "title" {
+		return strings.TrimSpace(textContent(n))
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if t := extractTitle(c); t != "" {
+			return t
+		}
+	}
+	return ""
+}
+
+func textContent(n *html.Node) string {
+	var sb strings.Builder
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.TextNode {
+			sb.WriteString(c.Data)
+		}
+	}
+	return sb.String()
 }
 
 func classifyVariant(base, upperPublicID string) string {
