@@ -7,6 +7,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/joho/godotenv"
+
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
@@ -15,6 +17,8 @@ import (
 )
 
 func main() {
+	_ = godotenv.Load()
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
