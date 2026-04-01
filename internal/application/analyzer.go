@@ -1,6 +1,12 @@
 package application
 
-import "github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+import (
+	"context"
+	"fmt"
+	"net/url"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+)
 
 // AnalyzerService orchestrates the URL analysis workflow.
 type AnalyzerService struct {
@@ -13,19 +19,62 @@ func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer) *AnalyzerSe
 	return &AnalyzerService{fetcher: f, analyzer: a}
 }
 
-// Analyze validates the URL, fetches the page, parses it, and returns results.
-func (s *AnalyzerService) Analyze(rawURL string) (domain.PageInfo, error) {
-	if err := domain.ValidateURL(rawURL); err != nil {
-		return domain.PageInfo{}, err
+// I decided to keep it here for now as making the whole new structure for 20 lines function is a bit overhead.
+// Later could be extracted to the URL validator.
+func validateURL(rawURL string) error {
+	if rawURL == "" {
+		return domain.ErrInvalidURL
 	}
-	body, err := s.fetcher.Fetch(rawURL)
+	u, err := url.ParseRequestURI(rawURL)
 	if err != nil {
+		return domain.ErrInvalidURL
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return domain.ErrInvalidURL
+	}
+	if u.Host == "" {
+		return domain.ErrInvalidURL
+	}
+	return nil
+}
+
+// Analyze validates the URL, then fetches and analyzes the page in a
+// background goroutine with context cancellation support.
+func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.PageInfo, error) {
+	if err := validateURL(rawURL); err != nil {
 		return domain.PageInfo{}, err
 	}
-	info, err := s.analyzer.Analyze(body)
-	if err != nil {
-		return domain.PageInfo{}, err
+
+	type result struct {
+		info domain.PageInfo
+		err  error
 	}
-	info.URL = rawURL
-	return info, nil
+	ch := make(chan result, 1)
+	go func() {
+		body, err := s.fetcher.Fetch(ctx, rawURL)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info, err := s.analyzer.Analyze(ctx, body)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info.URL = rawURL
+		ch <- result{info: info}
+	}()
+
+	select {
+	case r := <-ch:
+		return r.info, r.err
+	case <-ctx.Done():
+		// Prefer the goroutine result if it completed at the same time as cancellation.
+		select {
+		case r := <-ch:
+			return r.info, r.err
+		default:
+			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrFetchFailed, ctx.Err())
+		}
+	}
 }

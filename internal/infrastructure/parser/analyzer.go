@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"context"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -17,7 +18,7 @@ func NewHTMLAnalyzer() *HTMLAnalyzer {
 }
 
 // Analyze parses the HTML body and returns a PageInfo with title and HTML version.
-func (a *HTMLAnalyzer) Analyze(htmlBody string) (domain.PageInfo, error) {
+func (a *HTMLAnalyzer) Analyze(_ context.Context, htmlBody string) (domain.PageInfo, error) {
 	doc, err := html.Parse(strings.NewReader(htmlBody))
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed

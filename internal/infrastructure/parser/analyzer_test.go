@@ -1,6 +1,7 @@
 package parser_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
@@ -79,7 +80,7 @@ func TestHTMLAnalyzer_HTMLVersion(t *testing.T) {
 	a := parser.NewHTMLAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			info, err := a.Analyze(tt.html)
+			info, err := a.Analyze(context.Background(), tt.html)
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
 			}
@@ -126,7 +127,7 @@ func TestHTMLAnalyzer_Title(t *testing.T) {
 	a := parser.NewHTMLAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			info, err := a.Analyze(tt.html)
+			info, err := a.Analyze(context.Background(), tt.html)
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
 			}

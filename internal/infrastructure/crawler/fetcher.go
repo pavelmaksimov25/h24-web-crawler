@@ -1,6 +1,7 @@
 package crawler
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,8 +20,8 @@ func NewHTTPFetcher(client *http.Client) *HTTPFetcher {
 }
 
 // Fetch performs an HTTP GET and returns the response body as a string.
-func (f *HTTPFetcher) Fetch(url string) (string, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func (f *HTTPFetcher) Fetch(ctx context.Context, url string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", domain.ErrFetchFailed, err)
 	}

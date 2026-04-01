@@ -1,6 +1,7 @@
 package http_test
 
 import (
+	"context"
 	"html/template"
 	"net/http"
 	"net/http/httptest"
@@ -19,7 +20,7 @@ type stubFetcher struct {
 	err  error
 }
 
-func (f *stubFetcher) Fetch(_ string) (string, error) {
+func (f *stubFetcher) Fetch(_ context.Context, _ string) (string, error) {
 	return f.body, f.err
 }
 
@@ -28,7 +29,7 @@ type stubAnalyzer struct {
 	err  error
 }
 
-func (a *stubAnalyzer) Analyze(_ string) (domain.PageInfo, error) {
+func (a *stubAnalyzer) Analyze(_ context.Context, _ string) (domain.PageInfo, error) {
 	return a.info, a.err
 }
 

@@ -1,6 +1,7 @@
 package crawler_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -53,7 +54,7 @@ func TestHTTPFetcher_Fetch(t *testing.T) {
 			defer srv.Close()
 
 			f := crawler.NewHTTPFetcher(srv.Client())
-			body, err := f.Fetch(srv.URL)
+			body, err := f.Fetch(context.Background(), srv.URL)
 
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {
@@ -80,7 +81,7 @@ func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
 	defer srv.Close()
 
 	f := crawler.NewHTTPFetcher(srv.Client())
-	_, err := f.Fetch(srv.URL)
+	_, err := f.Fetch(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatalf("Fetch() unexpected error: %v", err)
 	}
@@ -94,7 +95,24 @@ func TestHTTPFetcher_Fetch_ConnectionRefused(t *testing.T) {
 	srv.Close() // close immediately to simulate connection refused
 
 	f := crawler.NewHTTPFetcher(srv.Client())
-	_, err := f.Fetch(srv.URL)
+	_, err := f.Fetch(context.Background(), srv.URL)
+
+	if !errors.Is(err, domain.ErrFetchFailed) {
+		t.Fatalf("Fetch() error = %v, want %v", err, domain.ErrFetchFailed)
+	}
+}
+
+func TestHTTPFetcher_Fetch_CanceledContext(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	f := crawler.NewHTTPFetcher(srv.Client())
+	_, err := f.Fetch(ctx, srv.URL)
 
 	if !errors.Is(err, domain.ErrFetchFailed) {
 		t.Fatalf("Fetch() error = %v, want %v", err, domain.ErrFetchFailed)
