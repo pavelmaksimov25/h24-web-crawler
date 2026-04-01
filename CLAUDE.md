@@ -19,13 +19,13 @@ Error handling: show user-friendly error with HTTP status code if the URL is unr
 - **Backend:** Go 1.25+ (minimum version, enforced in go.mod)
 - **Frontend:** HTMX — no JS frameworks, no npm, no bundlers
 - **Local environment:** Docker via docker-compose
-- Any developer must be able to start locally with `docker-compose up` or with installed Go (`go run .`)
+- Any developer must be able to start locally with `docker-compose up` or with installed Go (`go run ./cmd/h24-web-crawler`)
 
 ## Build & Run
 
 ```bash
-go build ./...                                     # build
-go run .                                           # run locally
+go build ./...                                     # build all
+go run ./cmd/h24-web-crawler                       # run locally
 go test ./...                                      # all tests
 go test ./path/to/package -run TestName            # single test
 go test -race -coverprofile=coverage.out ./...     # tests with race detection + coverage
@@ -72,6 +72,22 @@ After every code change, update internal documentation if the change affects:
 - Configuration or environment variables
 
 Style: short, pragmatic, structural. Write for a developer who needs to get productive fast.
+
+## Project Structure — Layered Architecture
+
+```
+cmd/h24-web-crawler/       # entrypoint: wires dependencies, starts server
+internal/
+  domain/                  # core types and interfaces, zero external dependencies
+  application/             # use case orchestration, depends on domain interfaces only
+  infrastructure/
+    http/                  # HTTP handlers, routes, template rendering
+    crawler/               # implements domain.PageFetcher (HTTP client)
+    parser/                # implements domain.PageAnalyzer (HTML parsing)
+templates/                 # HTMX HTML templates (embedded via //go:embed)
+```
+
+**Dependency rule:** domain has no imports from other internal packages. Application depends only on domain. Infrastructure implements domain interfaces and may depend on application.
 
 ## CI — GitHub Actions
 

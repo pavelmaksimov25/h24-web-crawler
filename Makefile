@@ -3,7 +3,7 @@
 APP_NAME := h24-web-crawler
 
 build:
-	go build -o $(APP_NAME) .
+	go build -o $(APP_NAME) ./cmd/h24-web-crawler
 
 test:
 	go test -race -coverprofile=coverage.out ./...
@@ -15,7 +15,7 @@ vet:
 	go vet ./...
 
 run:
-	go run .
+	go run ./cmd/h24-web-crawler
 
 fmt:
 	gofmt -w .

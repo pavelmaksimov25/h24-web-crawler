@@ -8,13 +8,18 @@ Web application for analyzing webpages by URL. Submit a URL, get back HTML versi
 
 See [docs/quickstart.md](docs/quickstart.md) for setup instructions (Docker or bare Go).
 
-## Requirements
+## Documentation
 
-See [docs/requirements.md](docs/requirements.md) for the full functional and technical specification.
+| Document | Purpose |
+|----------|---------|
+| [Quickstart](docs/quickstart.md) | Setup, build, and run instructions |
+| [Requirements](docs/requirements.md) | Functional and technical specification |
+| [Decisions & Assumptions](docs/decisions.md) | Architectural choices and their rationale |
+| [Improvements](docs/improvements.md) | Suggestions for future enhancements |
 
 ## Development
 
-This project follows strict TDD. See [CLAUDE.md](CLAUDE.md) for development practices, coding standards, and CI expectations.
+This project follows strict TDD and uses a layered architecture (domain / application / infrastructure). See [CLAUDE.md](CLAUDE.md) for development practices, coding standards, and CI expectations.
 
 ## License
 
