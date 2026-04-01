@@ -2,6 +2,8 @@
 
 Ideas for future enhancements — prioritized by business value and user impact.
 
+> **Status note:** The application is now end-to-end functional with a working UI. Implemented: HTML version detection, page title extraction, URL fetching, error handling with status codes, and HTMX-powered form. Still in progress: heading counts, link analysis (internal/external/inaccessible), and login form detection.
+
 ---
 
 ## High Impact
@@ -22,7 +24,13 @@ Ideas for future enhancements — prioritized by business value and user impact.
 
 **What:** Allow users to set a timeout for URL fetching.
 
-**Why:** Some pages are slow to respond. A fixed timeout may be too aggressive for legitimate slow sites or too lenient for clearly broken URLs. Giving users control improves both usability and perceived responsiveness.
+**Why:** Some pages are slow to respond. A fixed timeout may be too aggressive for legitimate slow sites or too lenient for clearly broken URLs. Giving users control improves both usability and perceived responsiveness. Now that the fetch step is isolated behind an interface, adding timeout configuration is a contained change.
+
+### Smart URL Correction
+
+**What:** When a user submits a URL without a scheme (e.g., `example.com`), suggest or auto-prepend `https://` instead of rejecting it outright.
+
+**Why:** The current validation strictly requires `http://` or `https://`. While this is correct for security, it creates friction for casual users. A "did you mean https://example.com?" prompt would reduce failed submissions without weakening the validation boundary.
 
 ---
 

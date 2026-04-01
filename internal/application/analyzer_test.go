@@ -1,0 +1,94 @@
+package application_test
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+)
+
+type stubFetcher struct {
+	body string
+	err  error
+}
+
+func (f *stubFetcher) Fetch(_ string) (string, error) {
+	return f.body, f.err
+}
+
+type stubAnalyzer struct {
+	info domain.PageInfo
+	err  error
+}
+
+func (a *stubAnalyzer) Analyze(_ string) (domain.PageInfo, error) {
+	return a.info, a.err
+}
+
+func TestAnalyzerService_Analyze(t *testing.T) {
+	tests := []struct {
+		name        string
+		url         string
+		fetcher     *stubFetcher
+		analyzer    *stubAnalyzer
+		wantInfo    domain.PageInfo
+		wantErr     error
+	}{
+		{
+			name:     "success",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Example", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5"},
+		},
+		{
+			name:     "invalid URL",
+			url:      "not-a-url",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
+		},
+		{
+			name:     "empty URL",
+			url:      "",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
+		},
+		{
+			name:     "fetch fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{err: domain.ErrFetchFailed},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrFetchFailed,
+		},
+		{
+			name:     "parse fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{err: domain.ErrParseFailed},
+			wantErr:  domain.ErrParseFailed,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := application.NewAnalyzerService(tt.fetcher, tt.analyzer)
+			got, err := svc.Analyze(tt.url)
+
+			if tt.wantErr != nil {
+				if !errors.Is(err, tt.wantErr) {
+					t.Fatalf("Analyze(%q) error = %v, want %v", tt.url, err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Analyze(%q) unexpected error: %v", tt.url, err)
+			}
+			if got != tt.wantInfo {
+				t.Errorf("Analyze(%q) = %+v, want %+v", tt.url, got, tt.wantInfo)
+			}
+		})
+	}
+}
