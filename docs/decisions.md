@@ -212,3 +212,65 @@ This document captures the key decisions made during development — focusing on
 - **CI parity** — The same containerized environment can be used in CI, reducing surprises between local development and the pipeline.
 
 **Trade-off:** Slightly slower iteration cycle compared to bare Go (container rebuild vs. `go run`). Mitigated by also supporting direct `go run` for developers who prefer it.
+
+---
+
+## 15. Custom User-Agent to Prevent Blocking
+
+**Context:** Many websites (notably Wikipedia and other high-traffic sites) reject HTTP requests that use Go's default User-Agent string, returning 403 Forbidden. This made the tool unusable for a significant portion of real-world URLs.
+
+**Decision:** Set a custom `User-Agent: h24-web-crawler/1.0` header on all outgoing requests.
+
+**Why:**
+- **Practical reliability** — Without a recognizable User-Agent, the tool fails silently on many popular websites. Users would see a generic "could not reach URL" error with no indication that the page actually exists.
+- **Honest identification** — The header clearly identifies the application rather than masquerading as a browser. This is respectful to site operators and transparent about the tool's purpose.
+- **Broad compatibility** — Most sites allow requests from identified bots/crawlers; the blocks primarily target anonymous or suspicious-looking requests.
+
+**Trade-off:** Some sites may still block non-browser User-Agents. A more sophisticated approach (rotating UAs, respecting robots.txt) could be added later if needed.
+
+---
+
+## 16. .env File for Local Configuration
+
+**Context:** The application uses environment variables for configuration (e.g., `PORT`). Setting these manually in each terminal session is tedious and error-prone.
+
+**Decision:** Support an optional `.env` file via the `godotenv` library. If the file exists, its values are loaded; if not, the application continues normally with system environment variables or defaults.
+
+**Why:**
+- **Developer convenience** — New developers copy `.env.example` to `.env`, adjust values, and are ready to go. No need to export variables or modify shell profiles.
+- **Non-breaking** — The `.env` file is entirely optional. Docker deployments, CI pipelines, and existing workflows are unaffected.
+- **Configuration visibility** — `.env.example` serves as living documentation of all available configuration options and their defaults.
+
+**Trade-off:** Adds a second external dependency (`godotenv`). Justified because environment-based configuration is a cross-cutting concern that benefits every developer on the project, and the library is lightweight and widely used.
+
+---
+
+## 17. Two-Layer Quality Gate — Pre-commit Hook + CI Pipeline
+
+**Context:** Code quality can be enforced locally (before commit), in CI (before merge), or both. Too many local checks slow developers down; too few let problems slip through.
+
+**Decision:** Split quality enforcement into two tiers:
+- **Pre-commit hook** — fast static analysis only (formatting check, `go vet`, linting). No tests.
+- **CI pipeline** — full suite (formatting, vet, lint, tests with race detection, build) on every push and PR to `main`.
+
+**Why:**
+- **Fast local feedback** — The pre-commit hook runs in seconds, catching formatting and obvious issues before they leave the developer's machine. No waiting for test suites.
+- **CI is the real gate** — Tests and comprehensive checks run in CI where they can't be skipped. This protects `main` regardless of individual developer setups.
+- **Graceful degradation** — If a developer doesn't have `golangci-lint` installed, the pre-commit hook warns but doesn't block. This avoids frustrating new contributors while CI still catches everything.
+
+**Trade-off:** A developer could commit code that passes pre-commit but fails CI (e.g., broken tests). Acceptable because CI catches it before merge, and running tests on every commit would slow down the development loop.
+
+---
+
+## 18. Standard Linter Set — No Over-Engineering
+
+**Context:** `golangci-lint` supports dozens of linters with varying strictness levels. An aggressive config catches more issues but also generates noise and slows adoption.
+
+**Decision:** Use golangci-lint v2 with the `standard` linter set — the curated defaults that cover the most impactful checks without excessive false positives.
+
+**Why:**
+- **Low barrier** — Developers don't need to learn or suppress obscure linter rules. The standard set focuses on real bugs and clear code smells.
+- **Consistent enforcement** — Everyone uses the same rules. No debates about which linters to enable or disable.
+- **Room to grow** — Starting conservative is easier than walking back an aggressive config. Additional linters can be enabled later as the team agrees on their value.
+
+**Trade-off:** Some niche issues won't be caught by the standard set. Acceptable for a focused project — the standard linters cover `errcheck`, `govet`, `staticcheck`, and other high-value checks that catch the most common Go mistakes.

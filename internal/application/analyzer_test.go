@@ -28,12 +28,12 @@ func (a *stubAnalyzer) Analyze(_ string) (domain.PageInfo, error) {
 
 func TestAnalyzerService_Analyze(t *testing.T) {
 	tests := []struct {
-		name        string
-		url         string
-		fetcher     *stubFetcher
-		analyzer    *stubAnalyzer
-		wantInfo    domain.PageInfo
-		wantErr     error
+		name     string
+		url      string
+		fetcher  *stubFetcher
+		analyzer *stubAnalyzer
+		wantInfo domain.PageInfo
+		wantErr  error
 	}{
 		{
 			name:     "success",

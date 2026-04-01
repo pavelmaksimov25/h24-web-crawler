@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Pre-commit hook: static analysis and formatting only (no tests).
+# If tools are missing, warns and exits 0 — CI is the real gate.
+
+if ! command -v go &>/dev/null; then
+    echo "warning: go not found, skipping pre-commit checks (CI will catch issues)"
+    exit 0
+fi
+
+if ! command -v golangci-lint &>/dev/null; then
+    echo "warning: golangci-lint not found, skipping lint check (CI will catch issues)"
+    SKIP_LINT=1
+else
+    SKIP_LINT=0
+fi
+
+echo "Running pre-commit checks..."
+
+# 1. Format check
+UNFORMATTED=$(gofmt -l .)
+if [ -n "$UNFORMATTED" ]; then
+    echo "ERROR: files not formatted with gofmt:"
+    echo "$UNFORMATTED"
+    echo "Run 'make fmt' to fix."
+    exit 1
+fi
+
+# 2. go vet
+echo "Running go vet..."
+go vet ./...
+
+# 3. golangci-lint
+if [ "$SKIP_LINT" -eq 0 ]; then
+    echo "Running golangci-lint..."
+    golangci-lint run ./...
+fi
+
+echo "All pre-commit checks passed."

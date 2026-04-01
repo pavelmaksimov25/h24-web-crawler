@@ -22,7 +22,7 @@ func NewHandler(analyzer *application.AnalyzerService, tmpl *template.Template) 
 
 // HandleIndex renders the main page with the URL submission form.
 func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
-	h.templates.ExecuteTemplate(w, "index.html", nil)
+	_ = h.templates.ExecuteTemplate(w, "index.html", nil)
 }
 
 // HandleAnalyze processes the form submission, runs analysis, returns results partial.
@@ -46,8 +46,8 @@ func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.WriteHeader(statusCode)
-		h.templates.ExecuteTemplate(w, "error.html", map[string]string{"Error": errMsg})
+		_ = h.templates.ExecuteTemplate(w, "error.html", map[string]string{"Error": errMsg})
 		return
 	}
-	h.templates.ExecuteTemplate(w, "result.html", result)
+	_ = h.templates.ExecuteTemplate(w, "result.html", result)
 }

@@ -1,4 +1,4 @@
-.PHONY: build test lint vet run fmt docker-build docker-up docker-down clean ci
+.PHONY: build test lint vet run fmt fmt-check docker-build docker-up docker-down clean ci install-hooks
 
 APP_NAME := h24-web-crawler
 
@@ -33,4 +33,13 @@ clean:
 	rm -f $(APP_NAME) coverage.out
 	go clean
 
-ci: fmt vet lint test build
+fmt-check:
+	@test -z "$$(gofmt -l .)" || (echo "Files not formatted:" && gofmt -l . && exit 1)
+
+install-hooks:
+	@echo "Installing git hooks..."
+	@ln -sf ../../scripts/pre-commit .git/hooks/pre-commit
+	@chmod +x .git/hooks/pre-commit
+	@echo "Pre-commit hook installed."
+
+ci: fmt-check vet lint test build
