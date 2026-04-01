@@ -12,15 +12,15 @@ import (
 
 func TestHTTPFetcher_Fetch(t *testing.T) {
 	tests := []struct {
-		name       string
-		handler    http.HandlerFunc
-		wantBody   string
-		wantErr    error
+		name     string
+		handler  http.HandlerFunc
+		wantBody string
+		wantErr  error
 	}{
 		{
 			name: "200 OK with body",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
-				w.Write([]byte("<html><body>hello</body></html>"))
+				_, _ = w.Write([]byte("<html><body>hello</body></html>"))
 			},
 			wantBody: "<html><body>hello</body></html>",
 		},
@@ -75,7 +75,7 @@ func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
 	var gotUA string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotUA = r.Header.Get("User-Agent")
-		w.Write([]byte("ok"))
+		_, _ = w.Write([]byte("ok"))
 	}))
 	defer srv.Close()
 
