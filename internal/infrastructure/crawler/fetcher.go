@@ -20,7 +20,13 @@ func NewHTTPFetcher(client *http.Client) *HTTPFetcher {
 
 // Fetch performs an HTTP GET and returns the response body as a string.
 func (f *HTTPFetcher) Fetch(url string) (string, error) {
-	resp, err := f.client.Get(url)
+	req, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return "", fmt.Errorf("%w: %v", domain.ErrFetchFailed, err)
+	}
+	req.Header.Set("User-Agent", "h24-web-crawler/1.0")
+
+	resp, err := f.client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", domain.ErrFetchFailed, err)
 	}

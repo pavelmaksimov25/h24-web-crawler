@@ -71,6 +71,24 @@ func TestHTTPFetcher_Fetch(t *testing.T) {
 	}
 }
 
+func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
+	var gotUA string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotUA = r.Header.Get("User-Agent")
+		w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	f := crawler.NewHTTPFetcher(srv.Client())
+	_, err := f.Fetch(srv.URL)
+	if err != nil {
+		t.Fatalf("Fetch() unexpected error: %v", err)
+	}
+	if gotUA != "h24-web-crawler/1.0" {
+		t.Errorf("User-Agent = %q, want %q", gotUA, "h24-web-crawler/1.0")
+	}
+}
+
 func TestHTTPFetcher_Fetch_ConnectionRefused(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	srv.Close() // close immediately to simulate connection refused
