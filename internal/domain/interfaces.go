@@ -2,13 +2,6 @@ package domain
 
 import "context"
 
-// PageInfo holds the analysis results for a crawled page.
-type PageInfo struct {
-	URL         string
-	Title       string
-	HTMLVersion string
-}
-
 // PageFetcher retrieves raw HTML content from a URL.
 type PageFetcher interface {
 	Fetch(ctx context.Context, url string) (htmlBody string, err error)

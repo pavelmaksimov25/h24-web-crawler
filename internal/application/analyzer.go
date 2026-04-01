@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"net/url"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
@@ -17,10 +18,29 @@ func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer) *AnalyzerSe
 	return &AnalyzerService{fetcher: f, analyzer: a}
 }
 
+// I decided to keep it here for now as making the whole new structure for 20 lines function is a bit overhead.
+// Later could be extracted to the URL validator.
+func validateURL(rawURL string) error {
+	if rawURL == "" {
+		return domain.ErrInvalidURL
+	}
+	u, err := url.ParseRequestURI(rawURL)
+	if err != nil {
+		return domain.ErrInvalidURL
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return domain.ErrInvalidURL
+	}
+	if u.Host == "" {
+		return domain.ErrInvalidURL
+	}
+	return nil
+}
+
 // Analyze validates the URL, then fetches and analyzes the page concurrently
 // with context cancellation support.
 func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.PageInfo, error) {
-	if err := domain.ValidateURL(rawURL); err != nil {
+	if err := validateURL(rawURL); err != nil {
 		return domain.PageInfo{}, err
 	}
 
