@@ -43,6 +43,9 @@ func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, domain.ErrParseFailed):
 			statusCode = http.StatusUnprocessableEntity
 			errMsg = "Could not parse the page content."
+		case errors.Is(err, domain.ErrLinkCheckFailed):
+			statusCode = http.StatusBadGateway
+			errMsg = "Could not check link accessibility. Please try again."
 		}
 
 		w.WriteHeader(statusCode)

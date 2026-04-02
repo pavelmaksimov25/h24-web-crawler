@@ -51,9 +51,14 @@ func (lc *stubLinkChecker) CheckLinks(_ context.Context, _ []string) (int, error
 	return lc.inaccessible, lc.err
 }
 
-func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Handler, *http.ServeMux) {
+func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer, opts ...func(*stubLinkAnalyzer, *stubLinkChecker)) (*infrahttp.Handler, *http.ServeMux) {
+	la := &stubLinkAnalyzer{}
+	lc := &stubLinkChecker{}
+	for _, opt := range opts {
+		opt(la, lc)
+	}
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
-	svc := application.NewAnalyzerService(fetcher, analyzer, &stubLinkAnalyzer{}, &stubLinkChecker{})
+	svc := application.NewAnalyzerService(fetcher, analyzer, la, lc)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
@@ -146,5 +151,26 @@ func TestHandleAnalyze_ParseFails(t *testing.T) {
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("POST /analyze status = %d, want %d", rec.Code, http.StatusUnprocessableEntity)
+	}
+}
+
+func TestHandleAnalyze_LinkCheckFails(t *testing.T) {
+	fetcher := &stubFetcher{body: "<html></html>"}
+	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T", HTMLVersion: "HTML5"}}
+	_, mux := newTestHandler(fetcher, analyzer, func(la *stubLinkAnalyzer, lc *stubLinkChecker) {
+		lc.err = domain.ErrLinkCheckFailed
+	})
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadGateway {
+		t.Errorf("POST /analyze status = %d, want %d", rec.Code, http.StatusBadGateway)
+	}
+	if !strings.Contains(rec.Body.String(), "link accessibility") {
+		t.Error("response does not contain link check error message")
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -101,9 +102,12 @@ func TestHTTPLinkChecker_UsesHEAD(t *testing.T) {
 }
 
 func TestHTTPLinkChecker_FallbackToGETOn405(t *testing.T) {
+	var mu sync.Mutex
 	var methods []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
 		methods = append(methods, r.Method)
+		mu.Unlock()
 		if r.Method == http.MethodHead {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
@@ -120,6 +124,9 @@ func TestHTTPLinkChecker_FallbackToGETOn405(t *testing.T) {
 	if got != 0 {
 		t.Errorf("inaccessible = %d, want 0 (GET fallback should succeed)", got)
 	}
+
+	mu.Lock()
+	defer mu.Unlock()
 	if len(methods) != 2 || methods[0] != http.MethodHead || methods[1] != http.MethodGet {
 		t.Errorf("methods = %v, want [HEAD GET]", methods)
 	}
