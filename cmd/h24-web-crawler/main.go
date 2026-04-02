@@ -29,7 +29,11 @@ func main() {
 	httpClient := &http.Client{Timeout: 10 * time.Second}
 	fetcher := crawler.NewHTTPFetcher(httpClient)
 	analyzer := parser.NewHTMLAnalyzer()
-	service := application.NewAnalyzerService(fetcher, analyzer)
+
+	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
+	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
+
+	service := application.NewAnalyzerService(fetcher, analyzer, analyzer, linkChecker)
 
 	handler := infrahttp.NewHandler(service, tmpl)
 	mux := http.NewServeMux()

@@ -10,13 +10,15 @@ import (
 
 // AnalyzerService orchestrates the URL analysis workflow.
 type AnalyzerService struct {
-	fetcher  domain.PageFetcher
-	analyzer domain.PageAnalyzer
+	fetcher      domain.PageFetcher
+	analyzer     domain.PageAnalyzer
+	linkAnalyzer domain.LinkAnalyzer
+	linkChecker  domain.LinkChecker
 }
 
 // NewAnalyzerService constructs the service with injected dependencies.
-func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer) *AnalyzerService {
-	return &AnalyzerService{fetcher: f, analyzer: a}
+func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
+	return &AnalyzerService{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
 }
 
 // I decided to keep it here for now as making the whole new structure for 20 lines function is a bit overhead.
@@ -62,6 +64,22 @@ func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.Pa
 			return
 		}
 		info.URL = rawURL
+
+		linkResult, err := s.linkAnalyzer.AnalyzeLinks(ctx, body, rawURL)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info.InternalLinks = linkResult.InternalLinks
+		info.ExternalLinks = linkResult.ExternalLinks
+
+		inaccessible, err := s.linkChecker.CheckLinks(ctx, linkResult.Links)
+		if err != nil {
+			ch <- result{err: err}
+			return
+		}
+		info.InaccessibleLinks = inaccessible
+
 		ch <- result{info: info}
 	}()
 

@@ -18,7 +18,11 @@ Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. 
 
 ### Interface-Driven Design with Context Propagation
 
-Domain interfaces (`PageFetcher`, `PageAnalyzer`) accept `context.Context` and are implemented in infrastructure. The analysis pipeline runs in a goroutine with select-based cancellation. **Why:** Enables testing with stubs, allows swapping implementations, and ensures abandoned requests (user navigates away) stop consuming server resources immediately.
+Domain interfaces (`PageFetcher`, `PageAnalyzer`, `LinkAnalyzer`, `LinkChecker`) accept `context.Context` and are implemented in infrastructure. The analysis pipeline runs in a goroutine with select-based cancellation. **Why:** Enables testing with stubs, allows swapping implementations, and ensures abandoned requests stop consuming server resources immediately. New capabilities (like link analysis) are added as new interfaces rather than expanding existing ones.
+
+### Bounded Concurrent Link Checking
+
+Links are checked for accessibility using a worker pool (10 concurrent workers) with HEAD-first, GET-fallback strategy and a 5-second timeout per link. **Why:** A page can have 50+ links — sequential checking would take minutes. Bounded concurrency keeps analysis fast while being respectful to target servers. HEAD requests minimize bandwidth; GET fallback handles servers that reject HEAD.
 
 ### Validate First, Fail Fast
 
