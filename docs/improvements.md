@@ -2,13 +2,13 @@
 
 Prioritized by business value. Context propagation and interface-driven design are already in place, making most of these contained changes.
 
-> **Status:** HTML version detection, page title, URL fetching, error handling, and HTMX UI are implemented. Heading counts, link analysis, and login form detection are in progress.
+> **Status:** HTML version, page title, URL fetching, error handling, HTMX UI, and link analysis (internal/external/inaccessible) are implemented. Heading counts and login form detection are in progress.
 
 ---
 
 ## High Impact
 
-- **Concurrent link checking** — Check links in parallel to reduce analysis time from minutes to seconds on link-heavy pages. Context cancellation already supports clean teardown.
+- ~~**Concurrent link checking**~~ — **Implemented.** Bounded worker pool (10 workers) with HEAD/GET fallback and 5s timeout per link.
 - **Result caching** — Serve cached responses for repeated URLs to avoid redundant fetches. Reduces load on both the app and target servers.
 - **Configurable timeout** — Let users adjust the 10s fetch timeout. Some legitimate pages are slow; some users want faster failure.
 - **Smart URL correction** — Auto-suggest `https://` when users omit the scheme, instead of rejecting the input outright.
