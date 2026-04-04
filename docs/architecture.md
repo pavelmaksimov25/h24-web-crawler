@@ -105,7 +105,7 @@ classDiagram
             -maxWorkers int
             +CheckLinks(ctx, urls) int, error
         }
-        class HtmlVersionAnalyzer {
+        class HTMLVersionAnalyzer {
             +Analyze(ctx, htmlBody, pageURL) PageInfo, error
             +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
         }
@@ -139,7 +139,7 @@ classDiagram
     WebPageCrawler ..|> Crawler
 
     %% Analyzer interface implementations
-    HtmlVersionAnalyzer ..|> Analyzer
+    HTMLVersionAnalyzer ..|> Analyzer
     PageTitleAnalyzer ..|> Analyzer
     HeadingAnalyzer ..|> Analyzer
     LoginFormAnalyzer ..|> Analyzer
@@ -147,7 +147,7 @@ classDiagram
     CompositeAnalyzer ..|> Analyzer
 
     %% NodeAnalyzer implementations (parse-once optimization)
-    HtmlVersionAnalyzer ..|> NodeAnalyzer
+    HTMLVersionAnalyzer ..|> NodeAnalyzer
     PageTitleAnalyzer ..|> NodeAnalyzer
     HeadingAnalyzer ..|> NodeAnalyzer
     LoginFormAnalyzer ..|> NodeAnalyzer
@@ -182,7 +182,7 @@ CompositeAnalyzer.Analyze(htmlBody)
   |
   |-- html.Parse(htmlBody)          <- parse once
   |
-  |-- goroutine: HtmlVersionAnalyzer.AnalyzeNode(doc)  \
+  |-- goroutine: HTMLVersionAnalyzer.AnalyzeNode(doc)  \
   |-- goroutine: PageTitleAnalyzer.AnalyzeNode(doc)      |
   |-- goroutine: HeadingAnalyzer.AnalyzeNode(doc)        |-- concurrent
   |-- goroutine: LoginFormAnalyzer.AnalyzeNode(doc)      |

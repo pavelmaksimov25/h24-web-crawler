@@ -35,7 +35,7 @@ func main() {
 	httpLinkChecker := linkChecker.NewHTTPLinkChecker(linkCheckClient, 10)
 
 	pageAnalyzer := application.NewCompositeAnalyzer(application.DefaultMerge(),
-		analyzer.NewHtmlVersionAnalyzer(),
+		analyzer.NewHTMLVersionAnalyzer(),
 		analyzer.NewPageTitleAnalyzer(),
 		analyzer.NewHeadingAnalyzer(),
 		analyzer.NewLoginFormAnalyzer(),
