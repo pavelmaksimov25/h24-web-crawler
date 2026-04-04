@@ -283,6 +283,22 @@ func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
 	}
 }
 
+func TestHandleIndex_HTMXScriptHasSRI(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "integrity=") {
+		t.Error("HTMX script tag missing integrity attribute")
+	}
+	if !strings.Contains(body, `crossorigin="anonymous"`) {
+		t.Error("HTMX script tag missing crossorigin attribute")
+	}
+}
+
 func TestHandleIndex_SetsHTMLContentType(t *testing.T) {
 	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
 
