@@ -42,6 +42,9 @@ func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, domain.ErrParseFailed):
 			statusCode = http.StatusUnprocessableEntity
 			errMsg = "Could not parse the page content."
+		case errors.Is(err, domain.ErrCrawlTimeout):
+			statusCode = http.StatusGatewayTimeout
+			errMsg = "The page analysis timed out. The webpage may be too slow or unresponsive."
 		case errors.Is(err, domain.ErrLinkCheckFailed):
 			statusCode = http.StatusBadGateway
 			errMsg = "Could not check link accessibility. Please try again."

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
@@ -158,7 +159,7 @@ func TestWebPageCrawler_Crawl(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := application.NewWebPageCrawler(tt.fetcher, tt.analyzer)
+			svc := application.NewWebPageCrawler(tt.fetcher, tt.analyzer, 30*time.Second)
 			got, err := svc.Crawl(context.Background(), tt.url)
 
 			if tt.wantErr != nil {
@@ -177,17 +178,43 @@ func TestWebPageCrawler_Crawl(t *testing.T) {
 	}
 }
 
+type slowFetcher struct {
+	delay time.Duration
+	body  string
+}
+
+func (f *slowFetcher) Fetch(ctx context.Context, _ string) (string, error) {
+	select {
+	case <-time.After(f.delay):
+		return f.body, nil
+	case <-ctx.Done():
+		return "", domain.ErrFetchFailed
+	}
+}
+
+func TestWebPageCrawler_Crawl_Timeout(t *testing.T) {
+	fetcher := &slowFetcher{delay: 500 * time.Millisecond, body: "<html></html>"}
+	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T"}}
+	crawler := application.NewWebPageCrawler(fetcher, analyzer, 50*time.Millisecond)
+
+	_, err := crawler.Crawl(context.Background(), "https://example.com")
+
+	if !errors.Is(err, domain.ErrCrawlTimeout) {
+		t.Fatalf("Crawl() with timeout: error = %v, want %v", err, domain.ErrCrawlTimeout)
+	}
+}
+
 func TestWebPageCrawler_Crawl_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
 	fetcher := &stubFetcher{body: "<html></html>"}
 	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T"}}
-	svc := application.NewWebPageCrawler(fetcher, analyzer)
+	svc := application.NewWebPageCrawler(fetcher, analyzer, 30*time.Second)
 
 	_, err := svc.Crawl(ctx, "https://example.com")
 
-	if !errors.Is(err, domain.ErrFetchFailed) {
-		t.Fatalf("Crawl() with canceled context: error = %v, want %v", err, domain.ErrFetchFailed)
+	if !errors.Is(err, domain.ErrCrawlTimeout) {
+		t.Fatalf("Crawl() with canceled context: error = %v, want %v", err, domain.ErrCrawlTimeout)
 	}
 }
