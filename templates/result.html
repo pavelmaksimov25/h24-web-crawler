@@ -8,6 +8,7 @@
         <tr><th>Internal Links</th><td>{{.InternalLinks}}</td></tr>
         <tr><th>External Links</th><td>{{.ExternalLinks}}</td></tr>
         <tr><th>Inaccessible Links</th><td>{{.InaccessibleLinks}}</td></tr>
+        <tr><th>Has Login Form</th><td>{{if .HasLoginForm}}Yes{{else}}No{{end}}</td></tr>
     </table>
 </div>
 {{end}}
