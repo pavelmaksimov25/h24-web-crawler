@@ -1,5 +1,42 @@
 # Architecture
 
+## Folder Structure
+
+```
+cmd/h24-web-crawler/
+  main.go                        # entrypoint: wires dependencies, starts server
+internal/
+  domain/
+    interfaces.go                # Fetcher, Analyzer, Crawler, NodeAnalyzer, LinkChecker
+    models.go                    # PageInfo
+    errors.go                    # domain error sentinels
+  application/
+    crawler.go                   # WebPageCrawler — orchestrates fetch → analyze
+    composite_analyzer.go        # CompositeAnalyzer — concurrent fan-out, parse-once
+    merge.go                     # MergeFunc, ChainMerge, field-level merge functions
+  infrastructure/
+    http/
+      handler.go                 # HTTP handlers (index, analyze)
+      routes.go                  # route registration
+    fetcher/
+      fetcher.go                 # HTTPFetcher — implements Fetcher
+    analyzer/
+      html_version_analyzer.go   # detects DOCTYPE / HTML version
+      page_title_analyzer.go     # extracts <title>
+      heading_analyzer.go        # counts h1–h6
+      login_form_analyzer.go     # detects login forms
+      link_analyzer.go           # classifies links, checks accessibility
+    link_checker/
+      link_checker.go            # HTTPLinkChecker — bounded concurrent HEAD/GET
+    httpheaders/
+      headers.go                 # browser-like request headers
+templates/
+  index.html                     # form + CSS + HTMX
+  result.html                    # analysis results partial
+  error.html                     # error message partial
+  templates.go                   # go:embed setup
+```
+
 ## Class Diagram
 
 ```mermaid
