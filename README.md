@@ -1,3 +1,5 @@
+![Demo](docs/assets/demo.gif)
+
 # h24-web-crawler
 
 Web application for analyzing webpages by URL. Submit a URL, get back HTML version, title, heading counts, link analysis (internal/external/inaccessible), and login form detection.

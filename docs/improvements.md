@@ -1,28 +1,34 @@
 # Suggestions for Improvement
 
-Prioritized by business value. Context propagation and interface-driven design are already in place, making most of these contained changes.
-
-> **Status:** HTML version, page title, URL fetching, error handling, HTMX UI, link analysis (internal/external/inaccessible), heading counts, login form detection, and configurable crawl timeout are all implemented.
+Prioritized by business value. The interface-driven architecture keeps most changes contained.
 
 ---
 
 ## High Impact
 
-- ~~**Concurrent link checking**~~ — **Implemented.** Bounded worker pool (10 workers) with HEAD/GET fallback and 5s timeout per link.
-- ~~**Concurrent analyzers + parse-once**~~ — **Implemented.** All analyzers run in parallel on a single pre-parsed HTML tree, eliminating redundant parsing and unblocking CPU-only analyzers from network I/O.
-- **Selective link checking** — Skip accessibility checks for internal links (or make it user-configurable). Pages with many internal links trigger unnecessary HTTP requests that dominate analysis time.
-- **Result caching** — Serve cached responses for repeated URLs to avoid redundant fetches. Reduces load on both the app and target servers.
-- ~~**Configurable timeout**~~ — **Implemented.** `HTTP_CLIENT_TIMEOUT` env var (default 30s) controls the full crawl deadline; returns 504 on breach.
-- **Smart URL correction** — Auto-suggest `https://` when users omit the scheme, instead of rejecting the input outright.
+- **Selective link checking** — Pages with many internal links trigger redundant HTTP requests that dominate analysis time; skipping or deferring internal-link checks would cut crawl duration significantly.
+- **Partial result recovery** — A single failing analyzer (e.g., slow link checker) currently discards valid HTML/title/heading data; collecting errors and returning available results would improve success rate.
+- **Smart URL correction** — Auto-prepend `https://` when users omit the scheme instead of rejecting the input, reducing friction.
+- **Browser emulation** — Playwright or Chromedp headless browser support would handle JS-rendered pages and SPAs that return empty HTML to static fetchers.
+- **Data store** — Persist crawled URLs and link states to avoid duplicate work across requests and enable historical comparison.
 
-## Medium Impact
+## Production Readiness
 
-- **Rate limiting** — Prevent abuse before public deployment. Protects the server and avoids getting the app's IP blocked by target sites.
-- **Granular error reporting** — Distinguish DNS failures, timeouts, TLS errors, and HTTP status codes instead of showing a generic "could not reach URL" message.
-- **Export results** — JSON/CSV download for SEO teams, QA, and content auditors who need to aggregate across pages.
+- **Authentication** — No auth exists today; API Gateway supports OIDC (e.g., company Google accounts) and AWS Cognito user pools for low-effort secure access.
+- **Rate limiting** — Protect the server from abuse and prevent the app's IP from being blocked by target sites.
+- **Graceful shutdown** — No signal handling (SIGTERM/SIGINT) today; long-running crawls won't complete cleanly during deployments without `server.Shutdown()`.
+- **Panic recovery middleware** — No recovery in the HTTP handler chain; a single bad request could crash the process.
+- **Configurable internal timeouts** — Fetch timeout (10s) and link-check timeout (5s) are hardcoded; exposing them as env vars gives operators control.
 
-## Nice to Have
+## AWS Deployment
 
-- **Batch URL analysis** — Submit multiple URLs at once for bulk workflows.
-- **Session history** — Show recently analyzed URLs to avoid re-typing.
-- **Accessibility checks** — Basic audits (alt text, ARIA labels) to differentiate from simple link checkers.
+- **Simple path** — Lambda + API Gateway covers the current scope with minimal ops overhead and pay-per-request cost model.
+- **Robust path** — SQS for job queuing with rate limiting, Lambda for lightweight dispatch, EC2 Batch with Spot Instances for heavy crawling; provides cost control, retry logic, and horizontal scale.
+
+## Observability & Maintainability
+
+- **Structured logging + CloudWatch** — Replace plain `log.Printf` with structured JSON logs; use CloudWatch Logs Insights for querying and CloudWatch Metrics for request latency and error-rate dashboards.
+- **Granular error reporting** — Distinguish DNS failures, timeouts, TLS errors, and HTTP status codes instead of a generic "could not reach URL" message.
+- **DI library** — Manual wiring in `main.go` works today but grows unwieldy; a DI container (e.g., `uber/fx` or `google/wire`) keeps initialization clean as the analyzer count grows.
+- **Export results** — JSON/CSV download for SEO teams, QA, and content auditors who need to aggregate findings across pages.
+- **Redirect & rate-limit handling** — URLs returning 301/302 may be falsely marked inaccessible; 429 responses should trigger backoff rather than failure.
