@@ -15,6 +15,7 @@ See [docs/quickstart.md](docs/quickstart.md) for setup instructions (Docker or b
 | [Quickstart](docs/quickstart.md) | Setup, build, and run instructions |
 | [Requirements](docs/requirements.md) | Functional and technical specification |
 | [Decisions & Assumptions](docs/decisions.md) | Architectural choices and their rationale |
+| [Architecture](docs/architecture.md) | Class diagram and dependency flow |
 | [Improvements](docs/improvements.md) | Suggestions for future enhancements |
 
 ## Development

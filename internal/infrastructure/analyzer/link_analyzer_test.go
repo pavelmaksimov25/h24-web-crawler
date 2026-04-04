@@ -3,11 +3,17 @@ package analyzer_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
+
+var _ application.NodeAnalyzer = (*analyzer.LinkAnalyzer)(nil)
 
 type stubLinkChecker struct {
 	inaccessible int
@@ -150,5 +156,27 @@ func TestLinkAnalyzer_Analyze(t *testing.T) {
 				t.Errorf("InaccessibleLinks = %d, want %d", info.InaccessibleLinks, tt.wantInaccessible)
 			}
 		})
+	}
+}
+
+func TestLinkAnalyzer_AnalyzeNode(t *testing.T) {
+	checker := &stubLinkChecker{inaccessible: 1}
+	linkAnalyzer := analyzer.NewLinkAnalyzer(checker)
+
+	htmlStr := `<html><body><a href="/about">About</a><a href="https://other.com">Other</a></body></html>`
+	doc, _ := html.Parse(strings.NewReader(htmlStr))
+
+	info, err := linkAnalyzer.AnalyzeNode(context.Background(), doc, "https://example.com")
+	if err != nil {
+		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
+	}
+	if info.InternalLinks != 1 {
+		t.Errorf("InternalLinks = %d, want 1", info.InternalLinks)
+	}
+	if info.ExternalLinks != 1 {
+		t.Errorf("ExternalLinks = %d, want 1", info.ExternalLinks)
+	}
+	if info.InaccessibleLinks != 1 {
+		t.Errorf("InaccessibleLinks = %d, want 1", info.InaccessibleLinks)
 	}
 }

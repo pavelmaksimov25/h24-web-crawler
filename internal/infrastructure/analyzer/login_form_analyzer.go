@@ -18,11 +18,16 @@ func NewLoginFormAnalyzer() *LoginFormAnalyzer {
 }
 
 // Analyze parses the HTML and returns a partial PageInfo with HasLoginForm populated.
-func (a *LoginFormAnalyzer) Analyze(_ context.Context, htmlBody string, _ string) (domain.PageInfo, error) {
+func (a *LoginFormAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
 	doc, err := html.Parse(strings.NewReader(htmlBody))
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed
 	}
+	return a.AnalyzeNode(ctx, doc, pageURL)
+}
+
+// AnalyzeNode detects login forms in a pre-parsed document.
+func (a *LoginFormAnalyzer) AnalyzeNode(_ context.Context, doc *html.Node, _ string) (domain.PageInfo, error) {
 	return domain.PageInfo{
 		HasLoginForm: detectLoginForm(doc),
 	}, nil

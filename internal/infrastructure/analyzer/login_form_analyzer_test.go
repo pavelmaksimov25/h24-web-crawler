@@ -2,10 +2,16 @@ package analyzer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
+
+var _ application.NodeAnalyzer = (*analyzer.LoginFormAnalyzer)(nil)
 
 func TestLoginFormAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -111,5 +117,18 @@ func TestLoginFormAnalyzer_Analyze(t *testing.T) {
 				t.Errorf("HasLoginForm = %v, want %v", info.HasLoginForm, tt.wantLoginForm)
 			}
 		})
+	}
+}
+
+func TestLoginFormAnalyzer_AnalyzeNode(t *testing.T) {
+	loginAnalyzer := analyzer.NewLoginFormAnalyzer()
+
+	doc, _ := html.Parse(strings.NewReader(`<html><body><form><input type="password"></form></body></html>`))
+	info, err := loginAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	if err != nil {
+		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
+	}
+	if !info.HasLoginForm {
+		t.Error("AnalyzeNode() HasLoginForm = false, want true")
 	}
 }

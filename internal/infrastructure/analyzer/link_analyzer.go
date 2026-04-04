@@ -34,6 +34,16 @@ func (a *LinkAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL str
 		return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrParseFailed, err)
 	}
 
+	return a.AnalyzeNode(ctx, doc, pageURL)
+}
+
+// AnalyzeNode classifies and checks links from a pre-parsed document.
+func (a *LinkAnalyzer) AnalyzeNode(ctx context.Context, doc *html.Node, pageURL string) (domain.PageInfo, error) {
+	base, err := url.Parse(pageURL)
+	if err != nil || base.Host == "" {
+		return domain.PageInfo{}, fmt.Errorf("%w: invalid page URL", domain.ErrParseFailed)
+	}
+
 	hrefs := extractHrefs(doc)
 
 	var info domain.PageInfo

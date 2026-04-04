@@ -18,11 +18,16 @@ func NewHeadingAnalyzer() *HeadingAnalyzer {
 }
 
 // Analyze parses the HTML and returns a partial PageInfo with heading counts populated.
-func (a *HeadingAnalyzer) Analyze(_ context.Context, htmlBody string, _ string) (domain.PageInfo, error) {
+func (a *HeadingAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
 	doc, err := html.Parse(strings.NewReader(htmlBody))
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed
 	}
+	return a.AnalyzeNode(ctx, doc, pageURL)
+}
+
+// AnalyzeNode counts headings by level from a pre-parsed document.
+func (a *HeadingAnalyzer) AnalyzeNode(_ context.Context, doc *html.Node, _ string) (domain.PageInfo, error) {
 	return countHeadings(doc), nil
 }
 

@@ -5,9 +5,26 @@ import (
 	"errors"
 	"testing"
 
+	"golang.org/x/net/html"
+
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
+
+// stubNodeAnalyzer implements both domain.Analyzer and application.NodeAnalyzer.
+// Its Analyze method panics to prove CompositeAnalyzer prefers AnalyzeNode.
+type stubNodeAnalyzer struct {
+	info domain.PageInfo
+	err  error
+}
+
+func (a *stubNodeAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.PageInfo, error) {
+	panic("Analyze should not be called when AnalyzeNode is available")
+}
+
+func (a *stubNodeAnalyzer) AnalyzeNode(_ context.Context, _ *html.Node, _ string) (domain.PageInfo, error) {
+	return a.info, a.err
+}
 
 func TestCompositeAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -76,5 +93,47 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 				t.Errorf("Analyze() = %+v, want %+v", got, tt.wantInfo)
 			}
 		})
+	}
+}
+
+func TestCompositeAnalyzer_NodeAnalyzerPreferred(t *testing.T) {
+	// stubNodeAnalyzer.Analyze panics — if this test passes, AnalyzeNode was called instead
+	composite := application.NewCompositeAnalyzer(
+		&stubNodeAnalyzer{info: domain.PageInfo{Title: "FromNode", HTMLVersion: "HTML5"}},
+	)
+	got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got.Title != "FromNode" {
+		t.Errorf("Title = %q, want %q", got.Title, "FromNode")
+	}
+}
+
+func TestCompositeAnalyzer_MixedNodeAndPlainAnalyzers(t *testing.T) {
+	composite := application.NewCompositeAnalyzer(
+		&stubNodeAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
+		&stubAnalyzer{info: domain.PageInfo{Title: "Plain"}},
+		&stubNodeAnalyzer{info: domain.PageInfo{HasLoginForm: true}},
+	)
+	got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := domain.PageInfo{HTMLVersion: "HTML5", Title: "Plain", HasLoginForm: true}
+	if got != want {
+		t.Errorf("Analyze() = %+v, want %+v", got, want)
+	}
+}
+
+func TestCompositeAnalyzer_ErrorByRegistrationOrder(t *testing.T) {
+	composite := application.NewCompositeAnalyzer(
+		&stubNodeAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
+		&stubNodeAnalyzer{err: domain.ErrParseFailed},
+		&stubNodeAnalyzer{info: domain.PageInfo{Title: "Should be discarded"}},
+	)
+	_, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
+	if !errors.Is(err, domain.ErrParseFailed) {
+		t.Fatalf("error = %v, want %v", err, domain.ErrParseFailed)
 	}
 }
