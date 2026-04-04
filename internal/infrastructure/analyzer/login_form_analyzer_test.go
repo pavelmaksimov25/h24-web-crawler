@@ -7,11 +7,11 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ application.NodeAnalyzer = (*analyzer.LoginFormAnalyzer)(nil)
+var _ domain.NodeAnalyzer = (*analyzer.LoginFormAnalyzer)(nil)
 
 func TestLoginFormAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -124,7 +124,7 @@ func TestLoginFormAnalyzer_AnalyzeNode(t *testing.T) {
 	loginAnalyzer := analyzer.NewLoginFormAnalyzer()
 
 	doc, _ := html.Parse(strings.NewReader(`<html><body><form><input type="password"></form></body></html>`))
-	info, err := loginAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	info, err := loginAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

@@ -7,11 +7,11 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ application.NodeAnalyzer = (*analyzer.HeadingAnalyzer)(nil)
+var _ domain.NodeAnalyzer = (*analyzer.HeadingAnalyzer)(nil)
 
 func TestHeadingAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -96,7 +96,7 @@ func TestHeadingAnalyzer_Analyze(t *testing.T) {
 func TestHeadingAnalyzer_AnalyzeNode(t *testing.T) {
 	headingAnalyzer := analyzer.NewHeadingAnalyzer()
 	doc, _ := html.Parse(strings.NewReader(`<h1>A</h1><h2>B</h2><h3>C</h3>`))
-	info, err := headingAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	info, err := headingAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

@@ -17,6 +17,11 @@ type Crawler interface {
 	Crawl(ctx context.Context, url string) (PageInfo, error)
 }
 
+// NodeAnalyzer extracts structured information from a pre-parsed HTML document.
+type NodeAnalyzer interface {
+	AnalyzeNode(ctx context.Context, doc ParsedDocument, pageURL string) (PageInfo, error)
+}
+
 // LinkChecker tests whether URLs are accessible.
 type LinkChecker interface {
 	CheckLinks(ctx context.Context, urls []string) (inaccessible int, err error)

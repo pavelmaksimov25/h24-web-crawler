@@ -43,6 +43,7 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 	if err != nil {
 		return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrParseFailed, err)
 	}
+	parsedDoc := domain.NewParsedDocument(doc)
 
 	results := make([]analyzerResult, len(compositeAnalyzer.analyzers))
 	var wg sync.WaitGroup
@@ -51,8 +52,8 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 		wg.Add(1)
 		go func(idx int, analyzer domain.Analyzer) {
 			defer wg.Done()
-			if nodeAnalyzer, ok := analyzer.(NodeAnalyzer); ok {
-				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
+			if nodeAnalyzer, ok := analyzer.(domain.NodeAnalyzer); ok {
+				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, parsedDoc, pageURL)
 				return
 			}
 			results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL) // fallback

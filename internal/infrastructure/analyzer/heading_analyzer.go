@@ -23,12 +23,13 @@ func (a *HeadingAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL 
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed
 	}
-	return a.AnalyzeNode(ctx, doc, pageURL)
+	return a.AnalyzeNode(ctx, domain.NewParsedDocument(doc), pageURL)
 }
 
 // AnalyzeNode counts headings by level from a pre-parsed document.
-func (a *HeadingAnalyzer) AnalyzeNode(_ context.Context, doc *html.Node, _ string) (domain.PageInfo, error) {
-	return countHeadings(doc), nil
+func (a *HeadingAnalyzer) AnalyzeNode(_ context.Context, doc domain.ParsedDocument, _ string) (domain.PageInfo, error) {
+	node := doc.Root().(*html.Node)
+	return countHeadings(node), nil
 }
 
 func countHeadings(node *html.Node) domain.PageInfo {

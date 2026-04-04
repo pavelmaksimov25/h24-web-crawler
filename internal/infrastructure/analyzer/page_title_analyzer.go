@@ -23,13 +23,14 @@ func (a *PageTitleAnalyzer) Analyze(ctx context.Context, htmlBody string, pageUR
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed
 	}
-	return a.AnalyzeNode(ctx, doc, pageURL)
+	return a.AnalyzeNode(ctx, domain.NewParsedDocument(doc), pageURL)
 }
 
 // AnalyzeNode extracts the page title from a pre-parsed document.
-func (a *PageTitleAnalyzer) AnalyzeNode(_ context.Context, doc *html.Node, _ string) (domain.PageInfo, error) {
+func (a *PageTitleAnalyzer) AnalyzeNode(_ context.Context, doc domain.ParsedDocument, _ string) (domain.PageInfo, error) {
+	node := doc.Root().(*html.Node)
 	return domain.PageInfo{
-		Title: extractTitle(doc),
+		Title: extractTitle(node),
 	}, nil
 }
 

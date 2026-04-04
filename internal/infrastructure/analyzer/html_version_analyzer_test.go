@@ -7,11 +7,11 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ application.NodeAnalyzer = (*analyzer.HTMLVersionAnalyzer)(nil)
+var _ domain.NodeAnalyzer = (*analyzer.HTMLVersionAnalyzer)(nil)
 
 func TestHTMLVersionAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -111,7 +111,7 @@ func TestHTMLVersionAnalyzer_AnalyzeNode(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			doc, _ := html.Parse(strings.NewReader(tt.html))
-			info, err := versionAnalyzer.AnalyzeNode(context.Background(), doc, "")
+			info, err := versionAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 			if err != nil {
 				t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 			}

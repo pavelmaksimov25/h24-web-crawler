@@ -23,13 +23,14 @@ func (a *HTMLVersionAnalyzer) Analyze(ctx context.Context, htmlBody string, page
 	if err != nil {
 		return domain.PageInfo{}, domain.ErrParseFailed
 	}
-	return a.AnalyzeNode(ctx, doc, pageURL)
+	return a.AnalyzeNode(ctx, domain.NewParsedDocument(doc), pageURL)
 }
 
 // AnalyzeNode extracts the HTML version from a pre-parsed document.
-func (a *HTMLVersionAnalyzer) AnalyzeNode(_ context.Context, doc *html.Node, _ string) (domain.PageInfo, error) {
+func (a *HTMLVersionAnalyzer) AnalyzeNode(_ context.Context, doc domain.ParsedDocument, _ string) (domain.PageInfo, error) {
+	node := doc.Root().(*html.Node)
 	return domain.PageInfo{
-		HTMLVersion: detectHTMLVersion(doc),
+		HTMLVersion: detectHTMLVersion(node),
 	}, nil
 }
 
