@@ -1,12 +1,30 @@
 # Decisions & Assumptions
 
-Key architectural choices and the reasoning behind them.
+Key architectural choices and the reasoning behind them, grouped by concern.
 
 ---
+
+## Architecture & Design
 
 ### Layered Architecture (domain / application / infrastructure)
 
 Each layer has a single responsibility: domain defines business rules and interfaces, application orchestrates workflows, infrastructure handles HTTP, crawling, and parsing. **Why:** Enables isolated testing, makes components replaceable (e.g., swap the fetcher without touching business logic), and keeps the codebase navigable as features grow.
+
+### Interface-Driven Design with Context Propagation
+
+Domain interfaces (`Fetcher`, `Analyzer`, `Crawler`, `NodeAnalyzer`, `LinkChecker`) accept `context.Context` and are implemented in infrastructure. The analysis pipeline runs in a goroutine with select-based cancellation. **Why:** Enables testing with stubs, allows swapping implementations, and ensures abandoned requests stop consuming server resources immediately. New capabilities (like link analysis) are added as new `Analyzer` implementations composed via `CompositeAnalyzer`, keeping the interface set stable.
+
+### Struct Fields for Heading Counts
+
+Heading counts use six individual int fields (`HeadingH1` through `HeadingH6`) rather than a `map[string]int`. **Why:** Preserves `PageInfo` comparability with `==` (maps break this in Go), keeps the merge logic uniform with the existing non-zero overlay pattern, and allows direct field access in templates without `index` or `range` helpers.
+
+### Composable Field-Level Merge Strategy
+
+Analyzer results are merged using composable `MergeFunc` functions rather than a single monolithic merge. Each field group has explicit semantics (overwrite, sum, boolean OR), assembled via `ChainMerge`. **Why:** A blanket "non-zero overlay" merge hides intent — it cannot distinguish "overwrite the count" from "add to the count." Field-level functions make the merge contract explicit per concern, are independently testable, and extend naturally when `PageInfo` grows. `ChainMerge` composes them into a single `MergeFunc` that plugs into `CompositeAnalyzer`. Custom strategies can be assembled by composing different field-level functions.
+
+---
+
+## Technology Choices
 
 ### Go Standard Library First
 
@@ -16,33 +34,37 @@ Use `net/http` and `html/template` directly — no web frameworks. **Why:** Fewe
 
 Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. **Why:** No build tooling (npm, bundlers), all logic stays in Go, and the UI requirements (form + result display) don't justify a client-side framework. Templates are embedded in the binary via `go:embed` for single-artifact deployment.
 
-### Interface-Driven Design with Context Propagation
+---
 
-Domain interfaces (`PageFetcher`, `PageAnalyzer`, `LinkAnalyzer`, `LinkChecker`) accept `context.Context` and are implemented in infrastructure. The analysis pipeline runs in a goroutine with select-based cancellation. **Why:** Enables testing with stubs, allows swapping implementations, and ensures abandoned requests stop consuming server resources immediately. New capabilities (like link analysis) are added as new interfaces rather than expanding existing ones.
-
-### Bounded Concurrent Link Checking
-
-Links are checked for accessibility using a worker pool (10 concurrent workers) with HEAD-first, GET-fallback strategy and a 5-second timeout per link. **Why:** A page can have 50+ links — sequential checking would take minutes. Bounded concurrency keeps analysis fast while being respectful to target servers. HEAD requests minimize bandwidth; GET fallback handles servers that reject HEAD.
+## Crawling & Analysis
 
 ### Validate First, Fail Fast
 
 URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any network call. **Why:** Prevents wasted fetch attempts, blocks SSRF-style probing of internal services via `file://` or `ftp://`, and gives users immediate, clear error messages.
 
-### Domain Error Wrapping + HTTP Status Mapping
-
-Infrastructure errors are wrapped with domain sentinels (`ErrFetchFailed`, `ErrParseFailed`). Handlers map these to specific HTTP status codes: invalid URL → 422, fetch failure → 502, parse failure → 422. **Why:** Keeps error handling predictable across layers, gives users plain-language messages, and lets monitoring distinguish app bugs from expected target-site failures.
-
 ### Browser-Like HTTP Headers
 
 Requests include a full set of Chrome-like headers (User-Agent, Accept, Sec-Ch-Ua, Sec-Fetch-* etc.) via a shared `httpheaders` package used by both the fetcher and link checker. **Why:** Sites behind bot protection (e.g., Akamai Bot Manager on home24.de) reject requests that lack realistic browser headers with 403. A custom UA like `h24-web-crawler/1.0` is not enough — the full header fingerprint matters. `Accept-Encoding` is intentionally omitted so Go's default transport handles gzip decompression transparently.
 
+### Bounded Concurrent Link Checking
+
+Links are checked for accessibility using a worker pool (10 concurrent workers) with HEAD-first, GET-fallback strategy and a 5-second timeout per link. **Why:** A page can have 50+ links — sequential checking would take minutes. Bounded concurrency keeps analysis fast while being respectful to target servers. HEAD requests minimize bandwidth; GET fallback handles servers that reject HEAD.
+
 ### Concurrent Analyzers with Parse-Once
 
-All analyzers run concurrently via goroutines, and the HTML is parsed once in the `CompositeAnalyzer` before fanning out. **Why:** The 4 CPU-only analyzers (title, version, headings, login form) were blocked waiting for the network-bound `LinkAnalyzer`. Running them in parallel eliminates this bottleneck. Parsing once saves 4 redundant `html.Parse()` calls. An optional `NodeAnalyzer` interface in the application layer lets analyzers receive the pre-parsed `*html.Node` tree; those that don't implement it fall back to the string-based `Analyze` path. Results are merged in registration order for deterministic output.
+All analyzers run concurrently via goroutines, and the HTML is parsed once in the `CompositeAnalyzer` before fanning out. **Why:** The 4 CPU-only analyzers (title, version, headings, login form) were blocked waiting for the network-bound `LinkAnalyzer`. Running them in parallel eliminates this bottleneck. Parsing once saves 4 redundant `html.Parse()` calls. An optional `NodeAnalyzer` interface in the domain layer lets analyzers receive the pre-parsed `*html.Node` tree; those that don't implement it fall back to the string-based `Analyze` path. Results are merged in registration order for deterministic output.
 
-### Struct Fields for Heading Counts
+### Domain Error Wrapping + HTTP Status Mapping
 
-Heading counts use six individual int fields (`HeadingH1` through `HeadingH6`) rather than a `map[string]int`. **Why:** Preserves `PageInfo` comparability with `==` (maps break this in Go), keeps the merge logic uniform with the existing non-zero overlay pattern, and allows direct field access in templates without `index` or `range` helpers.
+Infrastructure errors are wrapped with domain sentinels (`ErrInvalidURL`, `ErrFetchFailed`, `ErrParseFailed`, `ErrLinkCheckFailed`, `ErrCrawlTimeout`). Handlers map each to a specific HTTP status code: invalid URL → 422, fetch failure → 502, parse failure → 422, crawl timeout → 504, link check failure → 502, unknown → 500. **Why:** Keeps error handling predictable across layers, gives users plain-language messages, and lets monitoring distinguish app bugs from expected target-site failures.
+
+### Configurable Crawl Timeout
+
+The full crawl workflow (fetch + analysis) runs under a single context deadline, defaulting to 30 seconds and configurable via `HTTP_CLIENT_TIMEOUT`. Exceeding the deadline returns HTTP 504 with a plain-language message. **Why:** Protects the server from slow or unresponsive targets tying up resources while giving operators control over the trade-off between responsiveness and coverage. A single timeout over the whole pipeline is simpler and safer than per-stage timeouts, which can add up to multiples of the intended limit.
+
+---
+
+## Developer Workflow
 
 ### Two-Layer Quality Gate
 
@@ -51,11 +73,3 @@ Pre-commit hook runs fast static analysis (format check, vet, lint — no tests)
 ### Docker + Bare Go — Both Supported
 
 Docker Compose for reproducible environments; `go run` for fast iteration. **Why:** Docker eliminates "works on my machine" problems and matches CI. Bare Go is faster for local development. Supporting both keeps the barrier to entry low.
-
-### Composable Field-Level Merge Strategy
-
-Analyzer results are merged using composable `MergeFunc` functions rather than a single monolithic merge. Each field group has explicit semantics (overwrite, sum, boolean OR), assembled via `ChainMerge`. **Why:** A blanket "non-zero overlay" merge hides intent — it cannot distinguish "overwrite the count" from "add to the count." Field-level functions make the merge contract explicit per concern, are independently testable, and extend naturally when `PageInfo` grows. `ChainMerge` composes them into a single `MergeFunc` that plugs into `CompositeAnalyzer`. Custom strategies can be assembled by composing different field-level functions.
-
-### Configurable Crawl Timeout
-
-The full crawl workflow (fetch + analysis) runs under a single context deadline, defaulting to 30 seconds and configurable via `HTTP_CLIENT_TIMEOUT`. Exceeding the deadline returns HTTP 504 with a plain-language message. **Why:** Protects the server from slow or unresponsive targets tying up resources while giving operators control over the trade-off between responsiveness and coverage. A single timeout over the whole pipeline is simpler and safer than per-stage timeouts, which can add up to multiples of the intended limit.
