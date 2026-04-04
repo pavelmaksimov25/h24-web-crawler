@@ -8,6 +8,7 @@ type PageInfo struct {
 	InternalLinks     int
 	ExternalLinks     int
 	InaccessibleLinks int
+	HasLoginForm      bool
 }
 
 // LinkAnalysis holds the result of link extraction from an HTML document.

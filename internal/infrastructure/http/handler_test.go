@@ -106,6 +106,44 @@ func TestHandleAnalyze_Success(t *testing.T) {
 	}
 }
 
+func TestHandleAnalyze_LoginFormDisplay(t *testing.T) {
+	tests := []struct {
+		name         string
+		hasLoginForm bool
+		wantText     string
+	}{
+		{"login form detected", true, "Yes"},
+		{"no login form", false, "No"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fetcher := &stubFetcher{body: "<html></html>"}
+			analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "Test", HTMLVersion: "HTML5", HasLoginForm: tt.hasLoginForm}}
+			_, mux := newTestHandler(fetcher, analyzer)
+
+			form := url.Values{"url": {"https://example.com"}}
+			req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+			}
+			body := rec.Body.String()
+			if !strings.Contains(body, "Has Login Form") {
+				t.Error("response does not contain 'Has Login Form' label")
+			}
+			// Check the value appears in the table cell after the header
+			want := "Has Login Form</th><td>" + tt.wantText + "</td>"
+			if !strings.Contains(body, want) {
+				t.Errorf("response does not contain %q", want)
+			}
+		})
+	}
+}
+
 func TestHandleAnalyze_InvalidURL(t *testing.T) {
 	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
 

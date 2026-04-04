@@ -102,6 +102,15 @@ func TestAnalyzerService_Analyze(t *testing.T) {
 			wantInfo:     domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5", InternalLinks: 2, ExternalLinks: 1, InaccessibleLinks: 1},
 		},
 		{
+			name:         "success with login form detected",
+			url:          "https://example.com/login",
+			fetcher:      &stubFetcher{body: "<html></html>"},
+			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true}},
+			linkAnalyzer: &stubLinkAnalyzer{},
+			linkChecker:  &stubLinkChecker{},
+			wantInfo:     domain.PageInfo{URL: "https://example.com/login", Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true},
+		},
+		{
 			name:         "invalid URL",
 			url:          "not-a-url",
 			fetcher:      &stubFetcher{},
