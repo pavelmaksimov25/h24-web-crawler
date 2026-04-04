@@ -44,6 +44,6 @@ Pre-commit hook runs fast static analysis (format check, vet, lint — no tests)
 
 Docker Compose for reproducible environments; `go run` for fast iteration. **Why:** Docker eliminates "works on my machine" problems and matches CI. Bare Go is faster for local development. Supporting both keeps the barrier to entry low.
 
-### 10-Second Default Fetch Timeout
+### Configurable Crawl Timeout
 
-Hardcoded for now. **Why:** Protects against slow/unresponsive targets tying up resources. 10s covers the vast majority of real-world pages. Making this configurable is a planned improvement.
+The full crawl workflow (fetch + analysis) runs under a single context deadline, defaulting to 30 seconds and configurable via `HTTP_CLIENT_TIMEOUT`. Exceeding the deadline returns HTTP 504 with a plain-language message. **Why:** Protects the server from slow or unresponsive targets tying up resources while giving operators control over the trade-off between responsiveness and coverage. A single timeout over the whole pipeline is simpler and safer than per-stage timeouts, which can add up to multiples of the intended limit.

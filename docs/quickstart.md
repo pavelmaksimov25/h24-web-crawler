@@ -90,3 +90,4 @@ If no `.env` file exists, the application falls back to system environment varia
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `8080` | HTTP server port |
+| `HTTP_CLIENT_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis). Returns 504 when exceeded. |
