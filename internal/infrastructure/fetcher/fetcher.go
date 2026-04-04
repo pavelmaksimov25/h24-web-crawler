@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/httpheaders"
 )
 
 // HTTPFetcher fetches pages using a standard HTTP client.
@@ -25,7 +26,7 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, url string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%w: %v", domain.ErrFetchFailed, err)
 	}
-	req.Header.Set("User-Agent", "h24-web-crawler/1.0")
+	httpheaders.SetBrowserHeaders(req)
 
 	resp, err := f.client.Do(req)
 	if err != nil {

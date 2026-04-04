@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
@@ -72,10 +73,10 @@ func TestHTTPFetcher_Fetch(t *testing.T) {
 	}
 }
 
-func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
-	var gotUA string
+func TestHTTPFetcher_Fetch_SetsBrowserHeaders(t *testing.T) {
+	var gotHeaders http.Header
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotUA = r.Header.Get("User-Agent")
+		gotHeaders = r.Header
 		_, _ = w.Write([]byte("ok"))
 	}))
 	defer srv.Close()
@@ -85,8 +86,13 @@ func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Fetch() unexpected error: %v", err)
 	}
-	if gotUA != "h24-web-crawler/1.0" {
-		t.Errorf("User-Agent = %q, want %q", gotUA, "h24-web-crawler/1.0")
+
+	userAgent := gotHeaders.Get("User-Agent")
+	if !strings.Contains(userAgent, "Chrome") {
+		t.Errorf("User-Agent = %q, want Chrome-like browser string", userAgent)
+	}
+	if gotHeaders.Get("Sec-Fetch-Mode") == "" {
+		t.Error("Sec-Fetch-Mode header not set, expected browser-like headers")
 	}
 }
 

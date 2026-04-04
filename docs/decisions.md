@@ -32,9 +32,9 @@ URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any ne
 
 Infrastructure errors are wrapped with domain sentinels (`ErrFetchFailed`, `ErrParseFailed`). Handlers map these to specific HTTP status codes: invalid URL → 422, fetch failure → 502, parse failure → 422. **Why:** Keeps error handling predictable across layers, gives users plain-language messages, and lets monitoring distinguish app bugs from expected target-site failures.
 
-### Custom User-Agent
+### Browser-Like HTTP Headers
 
-Requests use `h24-web-crawler/1.0` instead of Go's default. **Why:** Many sites (e.g., Wikipedia) reject the default Go UA with 403. Honest identification avoids blocks without masquerading as a browser.
+Requests include a full set of Chrome-like headers (User-Agent, Accept, Sec-Ch-Ua, Sec-Fetch-* etc.) via a shared `httpheaders` package used by both the fetcher and link checker. **Why:** Sites behind bot protection (e.g., Akamai Bot Manager on home24.de) reject requests that lack realistic browser headers with 403. A custom UA like `h24-web-crawler/1.0` is not enough — the full header fingerprint matters. `Accept-Encoding` is intentionally omitted so Go's default transport handles gzip decompression transparently.
 
 ### Two-Layer Quality Gate
 

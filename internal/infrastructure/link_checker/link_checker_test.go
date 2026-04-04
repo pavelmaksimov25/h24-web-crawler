@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -141,6 +142,29 @@ func TestHTTPLinkChecker_CanceledContext(t *testing.T) {
 
 	if !errors.Is(err, domain.ErrLinkCheckFailed) {
 		t.Fatalf("CheckLinks() with canceled context: error = %v, want %v", err, domain.ErrLinkCheckFailed)
+	}
+}
+
+func TestHTTPLinkChecker_SetsBrowserHeaders(t *testing.T) {
+	var gotHeaders http.Header
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotHeaders = r.Header
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	checker := link_checker.NewHTTPLinkChecker(srv.Client(), 5)
+	_, err := checker.CheckLinks(context.Background(), []string{srv.URL})
+	if err != nil {
+		t.Fatalf("CheckLinks() unexpected error: %v", err)
+	}
+
+	userAgent := gotHeaders.Get("User-Agent")
+	if !strings.Contains(userAgent, "Chrome") {
+		t.Errorf("User-Agent = %q, want Chrome-like browser string", userAgent)
+	}
+	if gotHeaders.Get("Sec-Fetch-Mode") == "" {
+		t.Error("Sec-Fetch-Mode header not set, expected browser-like headers")
 	}
 }
 
