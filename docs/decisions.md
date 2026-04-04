@@ -52,6 +52,10 @@ Pre-commit hook runs fast static analysis (format check, vet, lint — no tests)
 
 Docker Compose for reproducible environments; `go run` for fast iteration. **Why:** Docker eliminates "works on my machine" problems and matches CI. Bare Go is faster for local development. Supporting both keeps the barrier to entry low.
 
+### Composable Field-Level Merge Strategy
+
+Analyzer results are merged using composable `MergeFunc` functions rather than a single monolithic merge. Each field group has explicit semantics (overwrite, sum, boolean OR), assembled via `ChainMerge`. **Why:** A blanket "non-zero overlay" merge hides intent — it cannot distinguish "overwrite the count" from "add to the count." Field-level functions make the merge contract explicit per concern, are independently testable, and extend naturally when `PageInfo` grows. `ChainMerge` composes them into a single `MergeFunc` that plugs into `CompositeAnalyzer`. Custom strategies can be assembled by composing different field-level functions.
+
 ### Configurable Crawl Timeout
 
 The full crawl workflow (fetch + analysis) runs under a single context deadline, defaulting to 30 seconds and configurable via `HTTP_CLIENT_TIMEOUT`. Exceeding the deadline returns HTTP 504 with a plain-language message. **Why:** Protects the server from slow or unresponsive targets tying up resources while giving operators control over the trade-off between responsiveness and coverage. A single timeout over the whole pipeline is simpler and safer than per-stage timeouts, which can add up to multiples of the intended limit.

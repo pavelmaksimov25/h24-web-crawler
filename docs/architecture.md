@@ -48,7 +48,12 @@ classDiagram
         }
         class CompositeAnalyzer {
             -analyzers []Analyzer
+            -mergeFunc MergeFunc
             +Analyze(ctx, htmlBody, pageURL) PageInfo, error
+        }
+        class MergeFunc {
+            <<function type>>
+            (base, overlay PageInfo) PageInfo
         }
     }
 
@@ -115,6 +120,7 @@ classDiagram
     WebPageCrawler --> Analyzer : uses
     CompositeAnalyzer --> "many" Analyzer : orchestrates
     CompositeAnalyzer ..> NodeAnalyzer : type-asserts
+    CompositeAnalyzer --> MergeFunc : uses
     LinkAnalyzer --> LinkChecker : uses
     Handler --> Crawler : uses
 ```
@@ -146,5 +152,20 @@ CompositeAnalyzer.Analyze(htmlBody)
   |
   |-- WaitGroup.Wait()
   |
-  |-- merge results in registration order
+  |-- merge results in registration order (via MergeFunc)
 ```
+
+## Composable Merge Strategy
+
+Results from concurrent analyzers are merged using a `MergeFunc`. The default merge (`DefaultMerge`) composes field-level functions via `ChainMerge`, each with explicit semantics:
+
+| Function | Fields | Strategy |
+|---|---|---|
+| `MergeURL` | URL | overwrite if non-empty |
+| `MergeTitle` | Title | overwrite if non-empty |
+| `MergeHTMLVersion` | HTMLVersion | overwrite if non-empty |
+| `MergeHeadings` | HeadingH1–H6 | overwrite if non-zero |
+| `MergeLinkCounts` | InternalLinks, ExternalLinks, InaccessibleLinks | sum |
+| `MergeLoginForm` | HasLoginForm | boolean OR |
+
+Custom strategies can be assembled by composing different field-level functions via `ChainMerge` or passing any `MergeFunc` to `NewCompositeAnalyzer`.
