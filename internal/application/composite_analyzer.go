@@ -46,7 +46,7 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
 				return
 			}
-			results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL)
+			results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL) // fallback
 		}(idx, a)
 	}
 
