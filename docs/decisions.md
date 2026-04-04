@@ -40,7 +40,7 @@ Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. 
 
 ### Validate First, Fail Fast
 
-URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any network call. **Why:** Prevents wasted fetch attempts, blocks SSRF-style probing of internal services via `file://` or `ftp://`, and gives users immediate, clear error messages.
+URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any network call. A custom `http.Transport` with a `SafeDialer` resolves target hostnames and blocks connections to loopback, RFC-1918, link-local, and cloud metadata IPs before TCP connect. **Why:** Prevents wasted fetch attempts, blocks SSRF probing of internal services at both the URL scheme level and the network level, and gives users immediate, clear error messages.
 
 ### Browser-Like HTTP Headers
 

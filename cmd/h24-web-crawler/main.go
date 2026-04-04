@@ -13,6 +13,7 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/fetcher"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
 	linkChecker "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/link_checker"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/safedialer"
 	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
 
@@ -23,10 +24,14 @@ func main() {
 
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
 
-	httpClient := &http.Client{Timeout: cfg.FetchTimeout}
+	safeTransport := &http.Transport{
+		DialContext: safedialer.New().DialContext,
+	}
+
+	httpClient := &http.Client{Timeout: cfg.FetchTimeout, Transport: safeTransport}
 	pageFetcher := fetcher.NewHTTPFetcher(httpClient, fetcher.WithMaxBodySize(cfg.MaxResponseBody))
 
-	linkCheckClient := &http.Client{Timeout: cfg.LinkCheckTimeout}
+	linkCheckClient := &http.Client{Timeout: cfg.LinkCheckTimeout, Transport: safeTransport}
 	httpLinkChecker := linkChecker.NewHTTPLinkChecker(linkCheckClient, 10)
 
 	pageAnalyzer := application.NewCompositeAnalyzer(application.DefaultMerge(),
