@@ -42,7 +42,7 @@ func main() {
 	)
 
 	crawlTimeout := 30 * time.Second
-	if val := os.Getenv("CRAWL_TIMEOUT"); val != "" {
+	if val := os.Getenv("HTTP_CLIENT_TIMEOUT"); val != "" {
 		if sec, err := strconv.Atoi(val); err == nil && sec > 0 {
 			crawlTimeout = time.Duration(sec) * time.Second
 		}

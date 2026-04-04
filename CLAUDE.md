@@ -39,7 +39,7 @@ docker-compose up --build                          # run via Docker
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `8080` | HTTP server port |
-| `CRAWL_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis) |
+| `HTTP_CLIENT_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis) |
 
 ## Development Approach
 
