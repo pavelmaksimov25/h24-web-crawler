@@ -3,6 +3,7 @@ package http
 import (
 	"errors"
 	"html/template"
+	"log"
 	"net/http"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
@@ -21,7 +22,9 @@ func NewHandler(crawler domain.Crawler, tmpl *template.Template) *Handler {
 
 // HandleIndex renders the main page with the URL submission form.
 func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
-	_ = h.templates.ExecuteTemplate(w, "index.html", nil)
+	if err := h.templates.ExecuteTemplate(w, "index.html", nil); err != nil {
+		log.Printf("template error: %v", err)
+	}
 }
 
 // HandleAnalyze processes the form submission, runs analysis, returns results partial.
@@ -51,8 +54,12 @@ func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.WriteHeader(statusCode)
-		_ = h.templates.ExecuteTemplate(w, "error.html", map[string]string{"Error": errMsg})
+		if err := h.templates.ExecuteTemplate(w, "error.html", map[string]string{"Error": errMsg}); err != nil {
+			log.Printf("template error: %v", err)
+		}
 		return
 	}
-	_ = h.templates.ExecuteTemplate(w, "result.html", result)
+	if err := h.templates.ExecuteTemplate(w, "result.html", result); err != nil {
+		log.Printf("template error: %v", err)
+	}
 }
