@@ -63,6 +63,22 @@ Each change must be:
 - Use table-driven tests
 - Prefer stdlib over third-party packages unless the benefit is clear
 
+### Naming Standards
+
+- Minimum name length: 3 characters (no single-letter variables outside loop indices)
+- Names must be self-descriptive: methods say what they do, structs say what they are
+- Avoid generic names like `data`, `info`, `result`, `item` — be specific about the domain
+- Interface names describe the capability (e.g., `Fetcher`, `Analyzer`, `Crawler`)
+- Constructor names follow `New<StructName>` convention
+
+### Composition Over Monoliths
+
+- Prefer composition when a struct handles multiple distinct concerns
+- Use the Composite pattern: define a shared interface, implement it per concern, compose via a runner
+- Each implementation should be independently testable with its own test file
+- Facades (like `CompositeAnalyzer`) orchestrate and merge results from individual implementations
+- Dependencies flow inward: composites depend on the interface, not on concrete types
+
 ### Documentation — Kept in Sync
 
 After every code change, update internal documentation if the change affects:
@@ -79,11 +95,12 @@ Style: short, pragmatic, structural. Write for a developer who needs to get prod
 cmd/h24-web-crawler/       # entrypoint: wires dependencies, starts server
 internal/
   domain/                  # core types and interfaces, zero external dependencies
-  application/             # use case orchestration, depends on domain interfaces only
+  application/             # use case orchestration (WebPageCrawler, CompositeAnalyzer)
   infrastructure/
     http/                  # HTTP handlers, routes, template rendering
-    crawler/               # implements domain.PageFetcher (HTTP client)
-    parser/                # implements domain.PageAnalyzer (HTML parsing)
+    fetcher/               # implements domain.Fetcher (HTTP client)
+    link_checker/          # implements domain.LinkChecker (concurrent HTTP checker)
+    analyzer/              # implements domain.Analyzer (individual HTML analyzers)
 templates/                 # HTMX HTML templates (embedded via //go:embed)
 ```
 

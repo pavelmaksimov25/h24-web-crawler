@@ -29,36 +29,13 @@ type stubAnalyzer struct {
 	err  error
 }
 
-func (a *stubAnalyzer) Analyze(_ context.Context, _ string) (domain.PageInfo, error) {
+func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.PageInfo, error) {
 	return a.info, a.err
 }
 
-type stubLinkAnalyzer struct {
-	analysis domain.LinkAnalysis
-	err      error
-}
-
-func (la *stubLinkAnalyzer) AnalyzeLinks(_ context.Context, _ string, _ string) (domain.LinkAnalysis, error) {
-	return la.analysis, la.err
-}
-
-type stubLinkChecker struct {
-	inaccessible int
-	err          error
-}
-
-func (lc *stubLinkChecker) CheckLinks(_ context.Context, _ []string) (int, error) {
-	return lc.inaccessible, lc.err
-}
-
-func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer, opts ...func(*stubLinkAnalyzer, *stubLinkChecker)) (*infrahttp.Handler, *http.ServeMux) {
-	la := &stubLinkAnalyzer{}
-	lc := &stubLinkChecker{}
-	for _, opt := range opts {
-		opt(la, lc)
-	}
+func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Handler, *http.ServeMux) {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
-	svc := application.NewAnalyzerService(fetcher, analyzer, la, lc)
+	svc := application.NewWebPageCrawler(fetcher, analyzer)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
@@ -135,7 +112,6 @@ func TestHandleAnalyze_LoginFormDisplay(t *testing.T) {
 			if !strings.Contains(body, "Has Login Form") {
 				t.Error("response does not contain 'Has Login Form' label")
 			}
-			// Check the value appears in the table cell after the header
 			want := "Has Login Form</th><td>" + tt.wantText + "</td>"
 			if !strings.Contains(body, want) {
 				t.Errorf("response does not contain %q", want)
@@ -194,10 +170,8 @@ func TestHandleAnalyze_ParseFails(t *testing.T) {
 
 func TestHandleAnalyze_LinkCheckFails(t *testing.T) {
 	fetcher := &stubFetcher{body: "<html></html>"}
-	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T", HTMLVersion: "HTML5"}}
-	_, mux := newTestHandler(fetcher, analyzer, func(la *stubLinkAnalyzer, lc *stubLinkChecker) {
-		lc.err = domain.ErrLinkCheckFailed
-	})
+	analyzer := &stubAnalyzer{err: domain.ErrLinkCheckFailed}
+	_, mux := newTestHandler(fetcher, analyzer)
 
 	form := url.Values{"url": {"https://example.com"}}
 	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))

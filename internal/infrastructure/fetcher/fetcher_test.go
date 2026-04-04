@@ -1,4 +1,4 @@
-package crawler_test
+package fetcher_test
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/fetcher"
 )
 
 func TestHTTPFetcher_Fetch(t *testing.T) {
@@ -53,7 +53,7 @@ func TestHTTPFetcher_Fetch(t *testing.T) {
 			srv := httptest.NewServer(tt.handler)
 			defer srv.Close()
 
-			f := crawler.NewHTTPFetcher(srv.Client())
+			f := fetcher.NewHTTPFetcher(srv.Client())
 			body, err := f.Fetch(context.Background(), srv.URL)
 
 			if tt.wantErr != nil {
@@ -80,7 +80,7 @@ func TestHTTPFetcher_Fetch_SetsUserAgent(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	f := crawler.NewHTTPFetcher(srv.Client())
+	f := fetcher.NewHTTPFetcher(srv.Client())
 	_, err := f.Fetch(context.Background(), srv.URL)
 	if err != nil {
 		t.Fatalf("Fetch() unexpected error: %v", err)
@@ -94,7 +94,7 @@ func TestHTTPFetcher_Fetch_ConnectionRefused(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	srv.Close() // close immediately to simulate connection refused
 
-	f := crawler.NewHTTPFetcher(srv.Client())
+	f := fetcher.NewHTTPFetcher(srv.Client())
 	_, err := f.Fetch(context.Background(), srv.URL)
 
 	if !errors.Is(err, domain.ErrFetchFailed) {
@@ -111,7 +111,7 @@ func TestHTTPFetcher_Fetch_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	f := crawler.NewHTTPFetcher(srv.Client())
+	f := fetcher.NewHTTPFetcher(srv.Client())
 	_, err := f.Fetch(ctx, srv.URL)
 
 	if !errors.Is(err, domain.ErrFetchFailed) {

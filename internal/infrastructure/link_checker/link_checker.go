@@ -1,4 +1,4 @@
-package crawler
+package link_checker
 
 import (
 	"context"

@@ -10,9 +10,10 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/fetcher"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
+	linkChecker "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/link_checker"
 	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
 
@@ -27,15 +28,21 @@ func main() {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
 
 	httpClient := &http.Client{Timeout: 10 * time.Second}
-	fetcher := crawler.NewHTTPFetcher(httpClient)
-	analyzer := parser.NewHTMLAnalyzer()
+	pageFetcher := fetcher.NewHTTPFetcher(httpClient)
 
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
-	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
+	httpLinkChecker := linkChecker.NewHTTPLinkChecker(linkCheckClient, 10)
 
-	service := application.NewAnalyzerService(fetcher, analyzer, analyzer, linkChecker)
+	pageAnalyzer := application.NewCompositeAnalyzer(
+		analyzer.NewHtmlVersionAnalyzer(),
+		analyzer.NewPageTitleAnalyzer(),
+		analyzer.NewLoginFormAnalyzer(),
+		analyzer.NewLinkAnalyzer(httpLinkChecker),
+	)
 
-	handler := infrahttp.NewHandler(service, tmpl)
+	webCrawler := application.NewWebPageCrawler(pageFetcher, pageAnalyzer)
+
+	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 
