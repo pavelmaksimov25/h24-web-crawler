@@ -10,12 +10,6 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
 
-// NodeAnalyzer is an optional interface for analyzers that can work directly
-// with a pre-parsed HTML node tree, avoiding redundant parsing.
-type NodeAnalyzer interface {
-	AnalyzeNode(ctx context.Context, doc *html.Node, pageURL string) (domain.PageInfo, error)
-}
-
 // CompositeAnalyzer runs multiple Analyzer implementations and merges their partial results.
 type CompositeAnalyzer struct {
 	analyzers []domain.Analyzer
@@ -34,25 +28,25 @@ type analyzerResult struct {
 
 // Analyze parses the HTML once, runs all child analyzers concurrently,
 // and merges results in registration order. Returns the first error by index.
-func (c *CompositeAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
-	if len(c.analyzers) == 0 {
+func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
+	if len(compositeAnalyzer.analyzers) == 0 {
 		return domain.PageInfo{}, nil
 	}
 
 	doc, parseErr := html.Parse(strings.NewReader(htmlBody))
 
-	results := make([]analyzerResult, len(c.analyzers))
+	results := make([]analyzerResult, len(compositeAnalyzer.analyzers))
 	var wg sync.WaitGroup
 
-	for idx, a := range c.analyzers {
+	for idx, a := range compositeAnalyzer.analyzers {
 		wg.Add(1)
 		go func(idx int, analyzer domain.Analyzer) {
 			defer wg.Done()
-			if na, ok := analyzer.(NodeAnalyzer); ok && parseErr == nil {
-				results[idx].info, results[idx].err = na.AnalyzeNode(ctx, doc, pageURL)
-			} else {
-				results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL)
+			if nodeAnalyzer, ok := analyzer.(domain.NodeAnalyzer); ok && parseErr == nil {
+				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
+				return
 			}
+			results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL)
 		}(idx, a)
 	}
 

@@ -23,6 +23,10 @@ classDiagram
             <<interface>>
             +CheckLinks(ctx, urls) int, error
         }
+        class NodeAnalyzer {
+            <<interface>>
+            +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
+        }
         class PageInfo {
             +URL string
             +Title string
@@ -36,10 +40,6 @@ classDiagram
     }
 
     namespace application {
-        class NodeAnalyzer {
-            <<interface>>
-            +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
-        }
         class WebPageCrawler {
             -fetcher Fetcher
             -analyzer Analyzer
@@ -124,7 +124,7 @@ classDiagram
 ```
 domain          (interfaces + models, zero dependencies)
   ^
-application     (orchestration: WebPageCrawler, CompositeAnalyzer, NodeAnalyzer)
+application     (orchestration: WebPageCrawler, CompositeAnalyzer)
   ^
 infrastructure  (implementations: fetcher, analyzers, link_checker, http handler)
 ```

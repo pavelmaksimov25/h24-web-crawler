@@ -8,12 +8,11 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ application.NodeAnalyzer = (*analyzer.LinkAnalyzer)(nil)
+var _ domain.NodeAnalyzer = (*analyzer.LinkAnalyzer)(nil)
 
 type stubLinkChecker struct {
 	inaccessible int
