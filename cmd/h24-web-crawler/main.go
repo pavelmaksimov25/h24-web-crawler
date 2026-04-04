@@ -28,14 +28,20 @@ func main() {
 
 	httpClient := &http.Client{Timeout: 10 * time.Second}
 	fetcher := crawler.NewHTTPFetcher(httpClient)
-	analyzer := parser.NewHTMLAnalyzer()
 
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
 	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
 
-	crawler := application.NewWebPageCrawler(fetcher, analyzer, analyzer, linkChecker)
+	analyzer := parser.NewCompositeAnalyzer(
+		parser.NewHtmlVersionAnalyzer(),
+		parser.NewPageTitleAnalyzer(),
+		parser.NewLoginFormAnalyzer(),
+		parser.NewLinkAnalyzer(linkChecker),
+	)
 
-	handler := infrahttp.NewHandler(crawler, tmpl)
+	webCrawler := application.NewWebPageCrawler(fetcher, analyzer)
+
+	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 

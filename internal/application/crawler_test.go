@@ -27,184 +27,138 @@ func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.Pa
 	return a.info, a.err
 }
 
-type stubLinkAnalyzer struct {
-	analysis domain.LinkAnalysis
-	err      error
-}
-
-func (la *stubLinkAnalyzer) AnalyzeLinks(_ context.Context, _ string, _ string) (domain.LinkAnalysis, error) {
-	return la.analysis, la.err
-}
-
-type stubLinkChecker struct {
-	inaccessible int
-	err          error
-}
-
-func (lc *stubLinkChecker) CheckLinks(_ context.Context, _ []string) (int, error) {
-	return lc.inaccessible, lc.err
-}
-
 func TestWebPageCrawler_Crawl(t *testing.T) {
 	tests := []struct {
-		name         string
-		url          string
-		fetcher      *stubFetcher
-		analyzer     *stubAnalyzer
-		linkAnalyzer *stubLinkAnalyzer
-		linkChecker  *stubLinkChecker
-		wantInfo     domain.PageInfo
-		wantErr      error
+		name     string
+		url      string
+		fetcher  *stubFetcher
+		analyzer *stubAnalyzer
+		wantInfo domain.PageInfo
+		wantErr  error
 	}{
 		{
-			name:         "success",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Example", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantInfo:     domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5"},
+			name:     "success",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Example", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5"},
 		},
 		{
-			name:         "valid URL with path",
-			url:          "https://example.com/page",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Page", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantInfo:     domain.PageInfo{URL: "https://example.com/page", Title: "Page", HTMLVersion: "HTML5"},
+			name:     "valid URL with path",
+			url:      "https://example.com/page",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Page", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com/page", Title: "Page", HTMLVersion: "HTML5"},
 		},
 		{
-			name:         "valid URL with query string",
-			url:          "https://example.com/search?q=go",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Search", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantInfo:     domain.PageInfo{URL: "https://example.com/search?q=go", Title: "Search", HTMLVersion: "HTML5"},
+			name:     "valid URL with query string",
+			url:      "https://example.com/search?q=go",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Search", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "https://example.com/search?q=go", Title: "Search", HTMLVersion: "HTML5"},
 		},
 		{
-			name:         "valid http URL",
-			url:          "http://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "HTTP", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantInfo:     domain.PageInfo{URL: "http://example.com", Title: "HTTP", HTMLVersion: "HTML5"},
+			name:     "valid http URL",
+			url:      "http://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "HTTP", HTMLVersion: "HTML5"}},
+			wantInfo: domain.PageInfo{URL: "http://example.com", Title: "HTTP", HTMLVersion: "HTML5"},
 		},
 		{
-			name:         "success with link analysis",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Example", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{analysis: domain.LinkAnalysis{InternalLinks: 2, ExternalLinks: 1, Links: []string{"https://example.com/about", "https://example.com/contact", "https://other.com"}}},
-			linkChecker:  &stubLinkChecker{inaccessible: 1},
-			wantInfo:     domain.PageInfo{URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5", InternalLinks: 2, ExternalLinks: 1, InaccessibleLinks: 1},
+			name:    "success with link analysis",
+			url:     "https://example.com",
+			fetcher: &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{
+				Title: "Example", HTMLVersion: "HTML5",
+				InternalLinks: 2, ExternalLinks: 1, InaccessibleLinks: 1,
+			}},
+			wantInfo: domain.PageInfo{
+				URL: "https://example.com", Title: "Example", HTMLVersion: "HTML5",
+				InternalLinks: 2, ExternalLinks: 1, InaccessibleLinks: 1,
+			},
 		},
 		{
-			name:         "success with login form detected",
-			url:          "https://example.com/login",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true}},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantInfo:     domain.PageInfo{URL: "https://example.com/login", Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true},
+			name:     "success with login form detected",
+			url:      "https://example.com/login",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{info: domain.PageInfo{Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true}},
+			wantInfo: domain.PageInfo{URL: "https://example.com/login", Title: "Login", HTMLVersion: "HTML5", HasLoginForm: true},
 		},
 		{
-			name:         "invalid URL",
-			url:          "not-a-url",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "invalid URL",
+			url:      "not-a-url",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "empty URL",
-			url:          "",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "empty URL",
+			url:      "",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "missing scheme",
-			url:          "example.com",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "missing scheme",
+			url:      "example.com",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "ftp scheme",
-			url:          "ftp://example.com",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "ftp scheme",
+			url:      "ftp://example.com",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "relative URL",
-			url:          "/page/about",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "relative URL",
+			url:      "/page/about",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "no host",
-			url:          "http://",
-			fetcher:      &stubFetcher{},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrInvalidURL,
+			name:     "no host",
+			url:      "http://",
+			fetcher:  &stubFetcher{},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrInvalidURL,
 		},
 		{
-			name:         "fetch fails",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{err: domain.ErrFetchFailed},
-			analyzer:     &stubAnalyzer{},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrFetchFailed,
+			name:     "fetch fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{err: domain.ErrFetchFailed},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrFetchFailed,
 		},
 		{
-			name:         "parse fails",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{err: domain.ErrParseFailed},
-			linkAnalyzer: &stubLinkAnalyzer{},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrParseFailed,
+			name:     "parse fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{err: domain.ErrParseFailed},
+			wantErr:  domain.ErrParseFailed,
 		},
 		{
-			name:         "link analysis fails",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "T", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{err: domain.ErrParseFailed},
-			linkChecker:  &stubLinkChecker{},
-			wantErr:      domain.ErrParseFailed,
+			name:     "link analysis fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{err: domain.ErrParseFailed},
+			wantErr:  domain.ErrParseFailed,
 		},
 		{
-			name:         "link check fails",
-			url:          "https://example.com",
-			fetcher:      &stubFetcher{body: "<html></html>"},
-			analyzer:     &stubAnalyzer{info: domain.PageInfo{Title: "T", HTMLVersion: "HTML5"}},
-			linkAnalyzer: &stubLinkAnalyzer{analysis: domain.LinkAnalysis{Links: []string{"https://example.com"}}},
-			linkChecker:  &stubLinkChecker{err: domain.ErrLinkCheckFailed},
-			wantErr:      domain.ErrLinkCheckFailed,
+			name:     "link check fails",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{body: "<html></html>"},
+			analyzer: &stubAnalyzer{err: domain.ErrLinkCheckFailed},
+			wantErr:  domain.ErrLinkCheckFailed,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := application.NewWebPageCrawler(tt.fetcher, tt.analyzer, tt.linkAnalyzer, tt.linkChecker)
+			svc := application.NewWebPageCrawler(tt.fetcher, tt.analyzer)
 			got, err := svc.Crawl(context.Background(), tt.url)
 
 			if tt.wantErr != nil {
@@ -227,10 +181,9 @@ func TestWebPageCrawler_Crawl_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	// Use a slow fetcher stub that respects context
 	fetcher := &stubFetcher{body: "<html></html>"}
 	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T"}}
-	svc := application.NewWebPageCrawler(fetcher, analyzer, &stubLinkAnalyzer{}, &stubLinkChecker{})
+	svc := application.NewWebPageCrawler(fetcher, analyzer)
 
 	_, err := svc.Crawl(ctx, "https://example.com")
 

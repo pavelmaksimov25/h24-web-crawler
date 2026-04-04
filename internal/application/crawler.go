@@ -10,15 +10,13 @@ import (
 
 // WebPageCrawler orchestrates the URL crawling workflow.
 type WebPageCrawler struct {
-	fetcher      domain.Fetcher
-	analyzer     domain.Analyzer
-	linkAnalyzer domain.LinkAnalyzer
-	linkChecker  domain.LinkChecker
+	fetcher  domain.Fetcher
+	analyzer domain.Analyzer
 }
 
 // NewWebPageCrawler constructs the crawler with injected dependencies.
-func NewWebPageCrawler(f domain.Fetcher, a domain.Analyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *WebPageCrawler {
-	return &WebPageCrawler{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
+func NewWebPageCrawler(fetcher domain.Fetcher, analyzer domain.Analyzer) *WebPageCrawler {
+	return &WebPageCrawler{fetcher: fetcher, analyzer: analyzer}
 }
 
 func validateURL(rawURL string) error {
@@ -62,22 +60,6 @@ func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageI
 			return
 		}
 		info.URL = rawURL
-
-		linkResult, err := s.linkAnalyzer.AnalyzeLinks(ctx, body, rawURL)
-		if err != nil {
-			ch <- result{err: err}
-			return
-		}
-		info.InternalLinks = linkResult.InternalLinks
-		info.ExternalLinks = linkResult.ExternalLinks
-
-		inaccessible, err := s.linkChecker.CheckLinks(ctx, linkResult.Links)
-		if err != nil {
-			ch <- result{err: err}
-			return
-		}
-		info.InaccessibleLinks = inaccessible
-
 		ch <- result{info: info}
 	}()
 
