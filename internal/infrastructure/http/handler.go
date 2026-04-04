@@ -22,6 +22,7 @@ func NewHandler(crawler domain.Crawler, tmpl *template.Template) *Handler {
 
 // HandleIndex renders the main page with the URL submission form.
 func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := h.templates.ExecuteTemplate(w, "index.html", nil); err != nil {
 		log.Printf("template error: %v", err)
 	}
@@ -29,6 +30,7 @@ func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
 
 // HandleAnalyze processes the form submission, runs analysis, returns results partial.
 func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	rawURL := r.FormValue("url")
 	result, err := h.crawler.Crawl(r.Context(), rawURL)
 	if err != nil {

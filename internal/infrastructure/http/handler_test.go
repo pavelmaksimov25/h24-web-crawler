@@ -282,3 +282,35 @@ func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
 		t.Error("response does not contain timeout error message")
 	}
 }
+
+func TestHandleIndex_SetsHTMLContentType(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Content-Type")
+	want := "text/html; charset=utf-8"
+	if got != want {
+		t.Errorf("Content-Type = %q, want %q", got, want)
+	}
+}
+
+func TestHandleAnalyze_SetsHTMLContentType(t *testing.T) {
+	fetcher := &stubFetcher{body: "<html></html>"}
+	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "Test", HTMLVersion: "HTML5"}}
+	_, mux := newTestHandler(fetcher, analyzer)
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Content-Type")
+	want := "text/html; charset=utf-8"
+	if got != want {
+		t.Errorf("Content-Type = %q, want %q", got, want)
+	}
+}
