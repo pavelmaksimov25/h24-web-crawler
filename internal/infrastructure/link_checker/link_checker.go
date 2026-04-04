@@ -1,4 +1,4 @@
-package linkchecker
+package link_checker
 
 import (
 	"context"

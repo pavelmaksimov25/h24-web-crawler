@@ -1,4 +1,4 @@
-package linkchecker_test
+package link_checker_test
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/linkchecker"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/link_checker"
 )
 
 func TestHTTPLinkChecker_CheckLinks(t *testing.T) {
@@ -56,7 +56,7 @@ func TestHTTPLinkChecker_CheckLinks(t *testing.T) {
 				urls = append(urls, srv.URL+"/"+string(rune('a'+i)))
 			}
 
-			checker := linkchecker.NewHTTPLinkChecker(srv.Client(), 5)
+			checker := link_checker.NewHTTPLinkChecker(srv.Client(), 5)
 			got, err := checker.CheckLinks(context.Background(), urls)
 			if err != nil {
 				t.Fatalf("CheckLinks() unexpected error: %v", err)
@@ -75,7 +75,7 @@ func TestHTTPLinkChecker_ConnectionRefused(t *testing.T) {
 	closedURL := srv.URL
 	srv.Close()
 
-	checker := linkchecker.NewHTTPLinkChecker(&http.Client{}, 5)
+	checker := link_checker.NewHTTPLinkChecker(&http.Client{}, 5)
 	got, err := checker.CheckLinks(context.Background(), []string{closedURL})
 	if err != nil {
 		t.Fatalf("CheckLinks() unexpected error: %v", err)
@@ -93,7 +93,7 @@ func TestHTTPLinkChecker_UsesHEAD(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	checker := linkchecker.NewHTTPLinkChecker(srv.Client(), 5)
+	checker := link_checker.NewHTTPLinkChecker(srv.Client(), 5)
 	_, _ = checker.CheckLinks(context.Background(), []string{srv.URL})
 
 	if gotMethod != http.MethodHead {
@@ -116,7 +116,7 @@ func TestHTTPLinkChecker_FallbackToGETOn405(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	checker := linkchecker.NewHTTPLinkChecker(srv.Client(), 5)
+	checker := link_checker.NewHTTPLinkChecker(srv.Client(), 5)
 	got, err := checker.CheckLinks(context.Background(), []string{srv.URL})
 	if err != nil {
 		t.Fatalf("CheckLinks() unexpected error: %v", err)
@@ -136,7 +136,7 @@ func TestHTTPLinkChecker_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	checker := linkchecker.NewHTTPLinkChecker(&http.Client{}, 5)
+	checker := link_checker.NewHTTPLinkChecker(&http.Client{}, 5)
 	_, err := checker.CheckLinks(ctx, []string{"https://example.com"})
 
 	if !errors.Is(err, domain.ErrLinkCheckFailed) {
@@ -167,7 +167,7 @@ func TestHTTPLinkChecker_BoundedConcurrency(t *testing.T) {
 		urls = append(urls, srv.URL+"/"+string(rune('a'+i)))
 	}
 
-	checker := linkchecker.NewHTTPLinkChecker(srv.Client(), maxWorkers)
+	checker := link_checker.NewHTTPLinkChecker(srv.Client(), maxWorkers)
 	_, err := checker.CheckLinks(context.Background(), urls)
 	if err != nil {
 		t.Fatalf("CheckLinks() unexpected error: %v", err)
