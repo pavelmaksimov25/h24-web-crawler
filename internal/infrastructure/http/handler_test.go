@@ -121,6 +121,37 @@ func TestHandleAnalyze_LoginFormDisplay(t *testing.T) {
 	}
 }
 
+func TestHandleAnalyze_HeadingsDisplay(t *testing.T) {
+	fetcher := &stubFetcher{body: "<html></html>"}
+	stubInfo := domain.PageInfo{
+		Title:       "Test",
+		HTMLVersion: "HTML5",
+		HeadingH1:   2,
+		HeadingH3:   5,
+	}
+	_, mux := newTestHandler(fetcher, &stubAnalyzer{info: stubInfo})
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "H1 Headings</th><td>2</td>") {
+		t.Error("response does not contain correct H1 heading count")
+	}
+	if !strings.Contains(body, "H3 Headings</th><td>5</td>") {
+		t.Error("response does not contain correct H3 heading count")
+	}
+	if !strings.Contains(body, "H2 Headings</th><td>0</td>") {
+		t.Error("response does not show zero for H2 headings")
+	}
+}
+
 func TestHandleAnalyze_InvalidURL(t *testing.T) {
 	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
 

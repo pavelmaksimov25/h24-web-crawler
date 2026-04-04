@@ -41,6 +41,24 @@ func mergePageInfo(base, overlay domain.PageInfo) domain.PageInfo {
 	if overlay.HTMLVersion != "" {
 		base.HTMLVersion = overlay.HTMLVersion
 	}
+	if overlay.HeadingH1 != 0 {
+		base.HeadingH1 = overlay.HeadingH1
+	}
+	if overlay.HeadingH2 != 0 {
+		base.HeadingH2 = overlay.HeadingH2
+	}
+	if overlay.HeadingH3 != 0 {
+		base.HeadingH3 = overlay.HeadingH3
+	}
+	if overlay.HeadingH4 != 0 {
+		base.HeadingH4 = overlay.HeadingH4
+	}
+	if overlay.HeadingH5 != 0 {
+		base.HeadingH5 = overlay.HeadingH5
+	}
+	if overlay.HeadingH6 != 0 {
+		base.HeadingH6 = overlay.HeadingH6
+	}
 	if overlay.InternalLinks != 0 {
 		base.InternalLinks = overlay.InternalLinks
 	}
