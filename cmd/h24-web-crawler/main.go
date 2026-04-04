@@ -13,7 +13,7 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/fetcher"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/link_checker"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/linkchecker"
 	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
 
@@ -31,7 +31,7 @@ func main() {
 	pageFetcher := fetcher.NewHTTPFetcher(httpClient)
 
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
-	linkChecker := link_checker.NewHTTPLinkChecker(linkCheckClient, 10)
+	linkChecker := linkchecker.NewHTTPLinkChecker(linkCheckClient, 10)
 
 	pageAnalyzer := application.NewCompositeAnalyzer(
 		analyzer.NewHtmlVersionAnalyzer(),
