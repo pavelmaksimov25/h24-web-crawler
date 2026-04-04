@@ -16,9 +16,9 @@ Prioritized by business value. The interface-driven architecture keeps most chan
 
 - **Authentication** — No auth exists today; API Gateway supports OIDC (e.g., company Google accounts) and AWS Cognito user pools for low-effort secure access.
 - **Rate limiting** — Protect the server from abuse and prevent the app's IP from being blocked by target sites.
-- **Graceful shutdown** — No signal handling (SIGTERM/SIGINT) today; long-running crawls won't complete cleanly during deployments without `server.Shutdown()`.
-- **Panic recovery middleware** — No recovery in the HTTP handler chain; a single bad request could crash the process.
-- **Configurable internal timeouts** — Fetch timeout (10s) and link-check timeout (5s) are hardcoded; exposing them as env vars gives operators control.
+- ~~**Graceful shutdown**~~ — Implemented: SIGTERM/SIGINT signal handling with `server.Shutdown()`.
+- ~~**Panic recovery middleware**~~ — Implemented: `RecoveryMiddleware` wraps the handler chain.
+- ~~**Configurable internal timeouts**~~ — Implemented: `FETCH_TIMEOUT`, `LINK_CHECK_TIMEOUT`, `MAX_RESPONSE_BODY_MB` env vars.
 
 ## AWS Deployment
 
