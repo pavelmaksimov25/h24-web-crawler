@@ -10,14 +10,29 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/httpheaders"
 )
 
+const defaultMaxBodySize = 10 * 1024 * 1024 // 10 MiB
+
 // HTTPFetcher fetches pages using a standard HTTP client.
 type HTTPFetcher struct {
-	client *http.Client
+	client      *http.Client
+	maxBodySize int64
+}
+
+// Option configures an HTTPFetcher.
+type Option func(*HTTPFetcher)
+
+// WithMaxBodySize sets the maximum response body size in bytes.
+func WithMaxBodySize(size int64) Option {
+	return func(f *HTTPFetcher) { f.maxBodySize = size }
 }
 
 // NewHTTPFetcher creates a fetcher with the given HTTP client.
-func NewHTTPFetcher(client *http.Client) *HTTPFetcher {
-	return &HTTPFetcher{client: client}
+func NewHTTPFetcher(client *http.Client, opts ...Option) *HTTPFetcher {
+	f := &HTTPFetcher{client: client, maxBodySize: defaultMaxBodySize}
+	for _, opt := range opts {
+		opt(f)
+	}
+	return f
 }
 
 // Fetch performs an HTTP GET and returns the response body as a string.
@@ -38,9 +53,13 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, url string) (string, error) {
 		return "", fmt.Errorf("%w: status %d", domain.ErrFetchFailed, resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	limited := io.LimitReader(resp.Body, f.maxBodySize+1)
+	body, err := io.ReadAll(limited)
 	if err != nil {
 		return "", fmt.Errorf("%w: reading body: %v", domain.ErrFetchFailed, err)
+	}
+	if int64(len(body)) > f.maxBodySize {
+		return "", fmt.Errorf("%w: response body exceeds size limit", domain.ErrFetchFailed)
 	}
 	return string(body), nil
 }

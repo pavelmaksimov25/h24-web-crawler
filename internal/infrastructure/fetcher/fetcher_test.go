@@ -108,6 +108,59 @@ func TestHTTPFetcher_Fetch_ConnectionRefused(t *testing.T) {
 	}
 }
 
+func TestHTTPFetcher_Fetch_ExceedsMaxBodySize(t *testing.T) {
+	bigBody := strings.Repeat("x", 1024+1) // 1 byte over the limit
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(bigBody))
+	}))
+	defer srv.Close()
+
+	f := fetcher.NewHTTPFetcher(srv.Client(), fetcher.WithMaxBodySize(1024))
+	_, err := f.Fetch(context.Background(), srv.URL)
+
+	if !errors.Is(err, domain.ErrFetchFailed) {
+		t.Fatalf("Fetch() error = %v, want %v", err, domain.ErrFetchFailed)
+	}
+	if !strings.Contains(err.Error(), "size limit") {
+		t.Errorf("error message = %q, want mention of size limit", err.Error())
+	}
+}
+
+func TestHTTPFetcher_Fetch_WithinMaxBodySize(t *testing.T) {
+	body := strings.Repeat("x", 1024)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	f := fetcher.NewHTTPFetcher(srv.Client(), fetcher.WithMaxBodySize(1024))
+	got, err := f.Fetch(context.Background(), srv.URL)
+
+	if err != nil {
+		t.Fatalf("Fetch() unexpected error: %v", err)
+	}
+	if got != body {
+		t.Errorf("Fetch() body length = %d, want %d", len(got), len(body))
+	}
+}
+
+func TestHTTPFetcher_Fetch_DefaultMaxBodySize(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("small"))
+	}))
+	defer srv.Close()
+
+	f := fetcher.NewHTTPFetcher(srv.Client()) // no option — uses default
+	got, err := f.Fetch(context.Background(), srv.URL)
+
+	if err != nil {
+		t.Fatalf("Fetch() unexpected error: %v", err)
+	}
+	if got != "small" {
+		t.Errorf("Fetch() body = %q, want %q", got, "small")
+	}
+}
+
 func TestHTTPFetcher_Fetch_CanceledContext(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte("ok"))

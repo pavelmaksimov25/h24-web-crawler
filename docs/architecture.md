@@ -8,7 +8,7 @@ cmd/h24-web-crawler/
 internal/
   domain/
     interfaces.go                # Fetcher, Analyzer, Crawler, NodeAnalyzer, LinkChecker
-    models.go                    # PageInfo
+    models.go                    # PageInfo, ParsedDocument
     errors.go                    # domain error sentinels
   application/
     crawler.go                   # WebPageCrawler — orchestrates fetch → analyze
@@ -18,8 +18,9 @@ internal/
     http/
       handler.go                 # HTTP handlers (index, analyze)
       routes.go                  # route registration
+      middleware.go              # RecoveryMiddleware — panic recovery
     fetcher/
-      fetcher.go                 # HTTPFetcher — implements Fetcher
+      fetcher.go                 # HTTPFetcher — implements Fetcher (with body size limit)
     analyzer/
       html_version_analyzer.go   # detects DOCTYPE / HTML version
       page_title_analyzer.go     # extracts <title>
@@ -28,6 +29,10 @@ internal/
       link_analyzer.go           # classifies links, checks accessibility
     link_checker/
       link_checker.go            # HTTPLinkChecker — bounded concurrent HEAD/GET
+    config/
+      config.go                  # LoadConfig — environment variable configuration
+    safedialer/
+      safedialer.go              # SafeDialer — SSRF protection (blocks private IPs)
     httpheaders/
       headers.go                 # browser-like request headers
 templates/
@@ -62,7 +67,12 @@ classDiagram
         }
         class NodeAnalyzer {
             <<interface>>
-            +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
+            +AnalyzeNode(ctx, doc ParsedDocument, pageURL) PageInfo, error
+        }
+        class ParsedDocument {
+            -root any
+            +NewParsedDocument(root) ParsedDocument
+            +Root() any
         }
         class PageInfo {
             +URL string
@@ -104,7 +114,7 @@ classDiagram
             -maxWorkers int
             +CheckLinks(ctx, urls) int, error
         }
-        class HtmlVersionAnalyzer {
+        class HTMLVersionAnalyzer {
             +Analyze(ctx, htmlBody, pageURL) PageInfo, error
             +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
         }
@@ -138,7 +148,7 @@ classDiagram
     WebPageCrawler ..|> Crawler
 
     %% Analyzer interface implementations
-    HtmlVersionAnalyzer ..|> Analyzer
+    HTMLVersionAnalyzer ..|> Analyzer
     PageTitleAnalyzer ..|> Analyzer
     HeadingAnalyzer ..|> Analyzer
     LoginFormAnalyzer ..|> Analyzer
@@ -146,7 +156,7 @@ classDiagram
     CompositeAnalyzer ..|> Analyzer
 
     %% NodeAnalyzer implementations (parse-once optimization)
-    HtmlVersionAnalyzer ..|> NodeAnalyzer
+    HTMLVersionAnalyzer ..|> NodeAnalyzer
     PageTitleAnalyzer ..|> NodeAnalyzer
     HeadingAnalyzer ..|> NodeAnalyzer
     LoginFormAnalyzer ..|> NodeAnalyzer
@@ -172,7 +182,7 @@ application     (orchestration: WebPageCrawler, CompositeAnalyzer)
 infrastructure  (implementations: fetcher, analyzers, link_checker, http handler)
 ```
 
-**Rule:** dependencies point inward. Infrastructure implements domain interfaces and may depend on application. Application depends only on domain. Domain imports nothing from other internal packages.
+**Rule:** dependencies point inward. Infrastructure implements domain interfaces and may depend on application. Application depends only on domain. Domain imports nothing from other internal packages and has zero external dependencies. The `ParsedDocument` type keeps the domain decoupled from parsing libraries by wrapping the parsed tree as an opaque `any`.
 
 ## Concurrent Analyzer Pipeline
 
@@ -181,7 +191,7 @@ CompositeAnalyzer.Analyze(htmlBody)
   |
   |-- html.Parse(htmlBody)          <- parse once
   |
-  |-- goroutine: HtmlVersionAnalyzer.AnalyzeNode(doc)  \
+  |-- goroutine: HTMLVersionAnalyzer.AnalyzeNode(doc)  \
   |-- goroutine: PageTitleAnalyzer.AnalyzeNode(doc)      |
   |-- goroutine: HeadingAnalyzer.AnalyzeNode(doc)        |-- concurrent
   |-- goroutine: LoginFormAnalyzer.AnalyzeNode(doc)      |

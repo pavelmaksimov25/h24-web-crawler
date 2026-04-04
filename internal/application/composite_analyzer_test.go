@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"golang.org/x/net/html"
-
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
@@ -22,7 +20,7 @@ func (a *stubNodeAnalyzer) Analyze(_ context.Context, _ string, _ string) (domai
 	panic("Analyze should not be called when AnalyzeNode is available")
 }
 
-func (a *stubNodeAnalyzer) AnalyzeNode(_ context.Context, _ *html.Node, _ string) (domain.PageInfo, error) {
+func (a *stubNodeAnalyzer) AnalyzeNode(_ context.Context, _ domain.ParsedDocument, _ string) (domain.PageInfo, error) {
 	return a.info, a.err
 }
 

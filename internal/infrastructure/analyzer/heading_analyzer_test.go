@@ -96,7 +96,7 @@ func TestHeadingAnalyzer_Analyze(t *testing.T) {
 func TestHeadingAnalyzer_AnalyzeNode(t *testing.T) {
 	headingAnalyzer := analyzer.NewHeadingAnalyzer()
 	doc, _ := html.Parse(strings.NewReader(`<h1>A</h1><h2>B</h2><h3>C</h3>`))
-	info, err := headingAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	info, err := headingAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

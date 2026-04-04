@@ -11,9 +11,9 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ domain.NodeAnalyzer = (*analyzer.HtmlVersionAnalyzer)(nil)
+var _ domain.NodeAnalyzer = (*analyzer.HTMLVersionAnalyzer)(nil)
 
-func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
+func TestHTMLVersionAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
 		name        string
 		html        string
@@ -83,7 +83,7 @@ func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 		},
 	}
 
-	analyzer := analyzer.NewHtmlVersionAnalyzer()
+	analyzer := analyzer.NewHTMLVersionAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			info, err := analyzer.Analyze(context.Background(), tt.html, "")
@@ -97,7 +97,7 @@ func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 	}
 }
 
-func TestHtmlVersionAnalyzer_AnalyzeNode(t *testing.T) {
+func TestHTMLVersionAnalyzer_AnalyzeNode(t *testing.T) {
 	tests := []struct {
 		name        string
 		html        string
@@ -107,11 +107,11 @@ func TestHtmlVersionAnalyzer_AnalyzeNode(t *testing.T) {
 		{"no doctype via node", `<html><body></body></html>`, "Unknown"},
 	}
 
-	versionAnalyzer := analyzer.NewHtmlVersionAnalyzer()
+	versionAnalyzer := analyzer.NewHTMLVersionAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			doc, _ := html.Parse(strings.NewReader(tt.html))
-			info, err := versionAnalyzer.AnalyzeNode(context.Background(), doc, "")
+			info, err := versionAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 			if err != nil {
 				t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 			}

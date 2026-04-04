@@ -165,7 +165,7 @@ func TestLinkAnalyzer_AnalyzeNode(t *testing.T) {
 	htmlStr := `<html><body><a href="/about">About</a><a href="https://other.com">Other</a></body></html>`
 	doc, _ := html.Parse(strings.NewReader(htmlStr))
 
-	info, err := linkAnalyzer.AnalyzeNode(context.Background(), doc, "https://example.com")
+	info, err := linkAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "https://example.com")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

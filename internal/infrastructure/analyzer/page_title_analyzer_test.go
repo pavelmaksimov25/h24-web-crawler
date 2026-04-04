@@ -63,7 +63,7 @@ func TestPageTitleAnalyzer_Analyze(t *testing.T) {
 func TestPageTitleAnalyzer_AnalyzeNode(t *testing.T) {
 	titleAnalyzer := analyzer.NewPageTitleAnalyzer()
 	doc, _ := html.Parse(strings.NewReader(`<!DOCTYPE html><html><head><title>Node Title</title></head><body></body></html>`))
-	info, err := titleAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	info, err := titleAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

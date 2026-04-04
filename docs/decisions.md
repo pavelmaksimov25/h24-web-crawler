@@ -32,7 +32,7 @@ Use `net/http` and `html/template` directly — no web frameworks. **Why:** Fewe
 
 ### HTMX for the Frontend
 
-Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. **Why:** No build tooling (npm, bundlers), all logic stays in Go, and the UI requirements (form + result display) don't justify a client-side framework. Templates are embedded in the binary via `go:embed` for single-artifact deployment.
+Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. HTMX is self-hosted — the minified JS file is embedded in the binary alongside templates via `go:embed`, eliminating CDN dependencies and supply-chain risk. **Why:** No build tooling (npm, bundlers), all logic stays in Go, the UI requirements (form + result display) don't justify a client-side framework, and self-hosting avoids SRI hash fragility and external network dependencies at runtime.
 
 ---
 
@@ -40,7 +40,7 @@ Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. 
 
 ### Validate First, Fail Fast
 
-URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any network call. **Why:** Prevents wasted fetch attempts, blocks SSRF-style probing of internal services via `file://` or `ftp://`, and gives users immediate, clear error messages.
+URLs are validated strictly (non-empty, absolute, HTTP/HTTPS only) before any network call. A custom `http.Transport` with a `SafeDialer` resolves target hostnames and blocks connections to loopback, RFC-1918, link-local, and cloud metadata IPs before TCP connect. **Why:** Prevents wasted fetch attempts, blocks SSRF probing of internal services at both the URL scheme level and the network level, and gives users immediate, clear error messages.
 
 ### Browser-Like HTTP Headers
 

@@ -39,7 +39,11 @@ docker-compose up --build                          # run via Docker
 | Variable | Default | Description |
 |---|---|---|
 | `PORT` | `8080` | HTTP server port |
-| `HTTP_CLIENT_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis) |
+| `CRAWL_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis) |
+| `FETCH_TIMEOUT` | `10` | HTTP client timeout for page fetching (seconds) |
+| `LINK_CHECK_TIMEOUT` | `5` | HTTP client timeout per link check (seconds) |
+| `MAX_RESPONSE_BODY_MB` | `10` | Maximum response body size in megabytes |
+| `HTTP_CLIENT_TIMEOUT` | — | Legacy alias for `CRAWL_TIMEOUT` (deprecated) |
 
 ## Development Approach
 
@@ -104,10 +108,13 @@ internal/
   domain/                  # core types and interfaces, zero external dependencies
   application/             # use case orchestration (WebPageCrawler, CompositeAnalyzer)
   infrastructure/
-    http/                  # HTTP handlers, routes, template rendering
+    http/                  # HTTP handlers, routes, middleware, template rendering
     fetcher/               # implements domain.Fetcher (HTTP client)
     link_checker/          # implements domain.LinkChecker (concurrent HTTP checker)
     analyzer/              # implements domain.Analyzer (individual HTML analyzers)
+    config/                # configuration loading from environment variables
+    safedialer/            # SSRF protection — blocks private/reserved IPs at transport level
+    httpheaders/           # browser-like request headers for HTTP clients
 templates/                 # HTMX HTML templates (embedded via //go:embed)
 ```
 

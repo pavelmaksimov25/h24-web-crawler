@@ -124,7 +124,7 @@ func TestLoginFormAnalyzer_AnalyzeNode(t *testing.T) {
 	loginAnalyzer := analyzer.NewLoginFormAnalyzer()
 
 	doc, _ := html.Parse(strings.NewReader(`<html><body><form><input type="password"></form></body></html>`))
-	info, err := loginAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	info, err := loginAnalyzer.AnalyzeNode(context.Background(), domain.NewParsedDocument(doc), "")
 	if err != nil {
 		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 	}

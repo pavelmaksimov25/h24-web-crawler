@@ -39,7 +39,7 @@ func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Ha
 	svc := application.NewWebPageCrawler(fetcher, analyzer, 30*time.Second)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
+	h.RegisterRoutes(mux, templates.StaticFiles)
 	return h, mux
 }
 
@@ -280,5 +280,68 @@ func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "timed out") {
 		t.Error("response does not contain timeout error message")
+	}
+}
+
+func TestHandleIndex_HTMXSelfHosted(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, `src="/static/htmx.min.js"`) {
+		t.Error("HTMX script tag should reference self-hosted /static/htmx.min.js")
+	}
+	if strings.Contains(body, "unpkg.com") {
+		t.Error("HTMX should not be loaded from external CDN")
+	}
+}
+
+func TestStaticHTMXServed(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/static/htmx.min.js", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("GET /static/htmx.min.js status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "htmx") {
+		t.Error("response body does not contain htmx code")
+	}
+}
+
+func TestHandleIndex_SetsHTMLContentType(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Content-Type")
+	want := "text/html; charset=utf-8"
+	if got != want {
+		t.Errorf("Content-Type = %q, want %q", got, want)
+	}
+}
+
+func TestHandleAnalyze_SetsHTMLContentType(t *testing.T) {
+	fetcher := &stubFetcher{body: "<html></html>"}
+	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "Test", HTMLVersion: "HTML5"}}
+	_, mux := newTestHandler(fetcher, analyzer)
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	got := rec.Header().Get("Content-Type")
+	want := "text/html; charset=utf-8"
+	if got != want {
+		t.Errorf("Content-Type = %q, want %q", got, want)
 	}
 }
