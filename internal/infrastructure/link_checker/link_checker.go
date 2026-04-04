@@ -8,6 +8,7 @@ import (
 	"sync/atomic"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/httpheaders"
 )
 
 // HTTPLinkChecker checks URL accessibility using concurrent HTTP HEAD requests.
@@ -57,7 +58,7 @@ func (c *HTTPLinkChecker) isAccessible(ctx context.Context, url string) bool {
 	if err != nil {
 		return false
 	}
-	req.Header.Set("User-Agent", "h24-web-crawler/1.0")
+	httpheaders.SetBrowserHeaders(req)
 
 	resp, err := c.client.Do(req)
 	if err != nil {
@@ -78,7 +79,7 @@ func (c *HTTPLinkChecker) isAccessibleGET(ctx context.Context, url string) bool 
 	if err != nil {
 		return false
 	}
-	req.Header.Set("User-Agent", "h24-web-crawler/1.0")
+	httpheaders.SetBrowserHeaders(req)
 
 	resp, err := c.client.Do(req)
 	if err != nil {
