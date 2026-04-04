@@ -39,7 +39,7 @@ func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Ha
 	svc := application.NewWebPageCrawler(fetcher, analyzer, 30*time.Second)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
-	h.RegisterRoutes(mux)
+	h.RegisterRoutes(mux, templates.StaticFiles)
 	return h, mux
 }
 
@@ -283,7 +283,7 @@ func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
 	}
 }
 
-func TestHandleIndex_HTMXScriptHasSRI(t *testing.T) {
+func TestHandleIndex_HTMXSelfHosted(t *testing.T) {
 	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
 
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
@@ -291,11 +291,26 @@ func TestHandleIndex_HTMXScriptHasSRI(t *testing.T) {
 	mux.ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	if !strings.Contains(body, "integrity=") {
-		t.Error("HTMX script tag missing integrity attribute")
+	if !strings.Contains(body, `src="/static/htmx.min.js"`) {
+		t.Error("HTMX script tag should reference self-hosted /static/htmx.min.js")
 	}
-	if !strings.Contains(body, `crossorigin="anonymous"`) {
-		t.Error("HTMX script tag missing crossorigin attribute")
+	if strings.Contains(body, "unpkg.com") {
+		t.Error("HTMX should not be loaded from external CDN")
+	}
+}
+
+func TestStaticHTMXServed(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/static/htmx.min.js", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Errorf("GET /static/htmx.min.js status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if !strings.Contains(rec.Body.String(), "htmx") {
+		t.Error("response body does not contain htmx code")
 	}
 }
 

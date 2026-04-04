@@ -50,7 +50,7 @@ func main() {
 
 	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()
-	handler.RegisterRoutes(mux)
+	handler.RegisterRoutes(mux, templates.StaticFiles)
 
 	addr := ":" + cfg.Port
 	srv := &http.Server{
