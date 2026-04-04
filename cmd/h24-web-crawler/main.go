@@ -12,6 +12,7 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/fetcher"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
 	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
@@ -27,7 +28,7 @@ func main() {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
 
 	httpClient := &http.Client{Timeout: 10 * time.Second}
-	fetcher := crawler.NewHTTPFetcher(httpClient)
+	pageFetcher := fetcher.NewHTTPFetcher(httpClient)
 
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
 	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
@@ -39,7 +40,7 @@ func main() {
 		analyzer.NewLinkAnalyzer(linkChecker),
 	)
 
-	webCrawler := application.NewWebPageCrawler(fetcher, pageAnalyzer)
+	webCrawler := application.NewWebPageCrawler(pageFetcher, pageAnalyzer)
 
 	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()
