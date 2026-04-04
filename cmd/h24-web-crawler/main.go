@@ -37,6 +37,7 @@ func main() {
 	pageAnalyzer := application.NewCompositeAnalyzer(
 		analyzer.NewHtmlVersionAnalyzer(),
 		analyzer.NewPageTitleAnalyzer(),
+		analyzer.NewHeadingAnalyzer(),
 		analyzer.NewLoginFormAnalyzer(),
 		analyzer.NewLinkAnalyzer(httpLinkChecker),
 	)

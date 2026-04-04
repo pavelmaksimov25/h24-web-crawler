@@ -36,6 +36,10 @@ Infrastructure errors are wrapped with domain sentinels (`ErrFetchFailed`, `ErrP
 
 Requests include a full set of Chrome-like headers (User-Agent, Accept, Sec-Ch-Ua, Sec-Fetch-* etc.) via a shared `httpheaders` package used by both the fetcher and link checker. **Why:** Sites behind bot protection (e.g., Akamai Bot Manager on home24.de) reject requests that lack realistic browser headers with 403. A custom UA like `h24-web-crawler/1.0` is not enough — the full header fingerprint matters. `Accept-Encoding` is intentionally omitted so Go's default transport handles gzip decompression transparently.
 
+### Struct Fields for Heading Counts
+
+Heading counts use six individual int fields (`HeadingH1` through `HeadingH6`) rather than a `map[string]int`. **Why:** Preserves `PageInfo` comparability with `==` (maps break this in Go), keeps the merge logic uniform with the existing non-zero overlay pattern, and allows direct field access in templates without `index` or `range` helpers.
+
 ### Two-Layer Quality Gate
 
 Pre-commit hook runs fast static analysis (format check, vet, lint — no tests). CI runs the full suite (format, vet, lint, tests with race detection, build) on every push/PR to `main`. **Why:** Fast local feedback without blocking commits, while CI is the real gate that can't be skipped. Hook degrades gracefully if tools are missing.

@@ -32,12 +32,15 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 			analyzers: []domain.Analyzer{
 				&stubAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
 				&stubAnalyzer{info: domain.PageInfo{Title: "Test"}},
+				&stubAnalyzer{info: domain.PageInfo{HeadingH1: 2, HeadingH3: 5}},
 				&stubAnalyzer{info: domain.PageInfo{HasLoginForm: true}},
 				&stubAnalyzer{info: domain.PageInfo{InternalLinks: 3, ExternalLinks: 2, InaccessibleLinks: 1}},
 			},
 			wantInfo: domain.PageInfo{
 				HTMLVersion:       "HTML5",
 				Title:             "Test",
+				HeadingH1:         2,
+				HeadingH3:         5,
 				HasLoginForm:      true,
 				InternalLinks:     3,
 				ExternalLinks:     2,
