@@ -143,7 +143,7 @@ func hasAnyInput(n *html.Node) bool {
 }
 
 func hasLoginKeyword(n *html.Node) bool {
-	var loginKeywords = []string{"login", "signin", "sign-in", "sign_in", "log-in", "log_in", "auth"}
+	var loginKeywords = []string{"login", "log-in", "log_in", "signin", "sign-in", "sign_in", "authenticate"}
 
 	for _, a := range n.Attr {
 		switch a.Key {

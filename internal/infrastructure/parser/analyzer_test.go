@@ -128,8 +128,8 @@ func TestHTMLAnalyzer_HasLoginForm(t *testing.T) {
 			wantLoginForm: true,
 		},
 		{
-			name:          "form with auth in action and input",
-			html:          `<html><body><form action="/api/auth/session"><input type="text"></form></body></html>`,
+			name:          "form with authenticate in action and input",
+			html:          `<html><body><form action="/api/authenticate"><input type="text"></form></body></html>`,
 			wantLoginForm: true,
 		},
 		{
@@ -170,6 +170,16 @@ func TestHTMLAnalyzer_HasLoginForm(t *testing.T) {
 		{
 			name:          "only text and email inputs no password",
 			html:          `<html><body><form><input type="text"><input type="email"></form></body></html>`,
+			wantLoginForm: false,
+		},
+		{
+			name:          "form with author action is not login",
+			html:          `<html><body><form action="/api/authors"><input type="text" name="name"></form></body></html>`,
+			wantLoginForm: false,
+		},
+		{
+			name:          "form with oauth class is not login",
+			html:          `<html><body><form class="oauth-consent"><input type="text"></form></body></html>`,
 			wantLoginForm: false,
 		},
 	}
