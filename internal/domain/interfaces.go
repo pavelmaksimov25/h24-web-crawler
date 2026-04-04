@@ -7,9 +7,14 @@ type Fetcher interface {
 	Fetch(ctx context.Context, url string) (htmlBody string, err error)
 }
 
-// PageAnalyzer extracts structured information from raw HTML.
-type PageAnalyzer interface {
-	Analyze(ctx context.Context, htmlBody string) (PageInfo, error)
+// Analyzer extracts structured information from raw HTML.
+type Analyzer interface {
+	Analyze(ctx context.Context, htmlBody string, pageURL string) (PageInfo, error)
+}
+
+// Crawler orchestrates fetching and analysis of a web page.
+type Crawler interface {
+	Crawl(ctx context.Context, url string) (PageInfo, error)
 }
 
 // LinkAnalyzer extracts and classifies links from raw HTML.

@@ -80,7 +80,7 @@ func TestHTMLAnalyzer_HTMLVersion(t *testing.T) {
 	a := parser.NewHTMLAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			info, err := a.Analyze(context.Background(), tt.html)
+			info, err := a.Analyze(context.Background(), tt.html, "https://example.com")
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
 			}
@@ -187,7 +187,7 @@ func TestHTMLAnalyzer_HasLoginForm(t *testing.T) {
 	a := parser.NewHTMLAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			info, err := a.Analyze(context.Background(), tt.html)
+			info, err := a.Analyze(context.Background(), tt.html, "https://example.com")
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
 			}
@@ -234,7 +234,7 @@ func TestHTMLAnalyzer_Title(t *testing.T) {
 	a := parser.NewHTMLAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			info, err := a.Analyze(context.Background(), tt.html)
+			info, err := a.Analyze(context.Background(), tt.html, "https://example.com")
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
 			}

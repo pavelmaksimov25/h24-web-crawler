@@ -29,7 +29,7 @@ type stubAnalyzer struct {
 	err  error
 }
 
-func (a *stubAnalyzer) Analyze(_ context.Context, _ string) (domain.PageInfo, error) {
+func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.PageInfo, error) {
 	return a.info, a.err
 }
 

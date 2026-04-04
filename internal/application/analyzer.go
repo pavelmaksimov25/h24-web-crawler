@@ -11,13 +11,13 @@ import (
 // AnalyzerService orchestrates the URL analysis workflow.
 type AnalyzerService struct {
 	fetcher      domain.Fetcher
-	analyzer     domain.PageAnalyzer
+	analyzer     domain.Analyzer
 	linkAnalyzer domain.LinkAnalyzer
 	linkChecker  domain.LinkChecker
 }
 
 // NewAnalyzerService constructs the service with injected dependencies.
-func NewAnalyzerService(f domain.Fetcher, a domain.PageAnalyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
+func NewAnalyzerService(f domain.Fetcher, a domain.Analyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
 	return &AnalyzerService{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
 }
 
@@ -58,7 +58,7 @@ func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.Pa
 			ch <- result{err: err}
 			return
 		}
-		info, err := s.analyzer.Analyze(ctx, body)
+		info, err := s.analyzer.Analyze(ctx, body, rawURL)
 		if err != nil {
 			ch <- result{err: err}
 			return
