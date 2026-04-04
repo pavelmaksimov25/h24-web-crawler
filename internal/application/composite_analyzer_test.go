@@ -1,22 +1,13 @@
-package analyzer_test
+package application_test
 
 import (
 	"context"
 	"errors"
 	"testing"
 
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
-
-type stubAnalyzer struct {
-	info domain.PageInfo
-	err  error
-}
-
-func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.PageInfo, error) {
-	return a.info, a.err
-}
 
 func TestCompositeAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -66,7 +57,7 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			composite := analyzer.NewCompositeAnalyzer(tt.analyzers...)
+			composite := application.NewCompositeAnalyzer(tt.analyzers...)
 			got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
 
 			if tt.wantErr != nil {

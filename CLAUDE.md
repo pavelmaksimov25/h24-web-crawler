@@ -95,11 +95,12 @@ Style: short, pragmatic, structural. Write for a developer who needs to get prod
 cmd/h24-web-crawler/       # entrypoint: wires dependencies, starts server
 internal/
   domain/                  # core types and interfaces, zero external dependencies
-  application/             # use case orchestration, depends on domain interfaces only
+  application/             # use case orchestration (WebPageCrawler, CompositeAnalyzer)
   infrastructure/
     http/                  # HTTP handlers, routes, template rendering
-    crawler/               # implements domain.Fetcher and domain.LinkChecker (HTTP clients)
-    parser/                # implements domain.Analyzer (HTML parsing, composite + individual analyzers)
+    fetcher/               # implements domain.Fetcher (HTTP client)
+    link_checker/          # implements domain.LinkChecker (concurrent HTTP checker)
+    analyzer/              # implements domain.Analyzer (individual HTML analyzers)
 templates/                 # HTMX HTML templates (embedded via //go:embed)
 ```
 

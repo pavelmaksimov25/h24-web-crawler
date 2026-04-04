@@ -33,7 +33,7 @@ func main() {
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
 	linkChecker := link_checker.NewHTTPLinkChecker(linkCheckClient, 10)
 
-	pageAnalyzer := analyzer.NewCompositeAnalyzer(
+	pageAnalyzer := application.NewCompositeAnalyzer(
 		analyzer.NewHtmlVersionAnalyzer(),
 		analyzer.NewPageTitleAnalyzer(),
 		analyzer.NewLoginFormAnalyzer(),

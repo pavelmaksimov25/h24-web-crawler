@@ -1,4 +1,4 @@
-package analyzer
+package application
 
 import (
 	"context"
