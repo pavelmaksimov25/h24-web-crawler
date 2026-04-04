@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 
@@ -38,7 +39,10 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 		return domain.PageInfo{}, nil
 	}
 
-	doc, parseErr := html.Parse(strings.NewReader(htmlBody))
+	doc, err := html.Parse(strings.NewReader(htmlBody))
+	if err != nil {
+		return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrParseFailed, err)
+	}
 
 	results := make([]analyzerResult, len(compositeAnalyzer.analyzers))
 	var wg sync.WaitGroup
@@ -47,7 +51,7 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 		wg.Add(1)
 		go func(idx int, analyzer domain.Analyzer) {
 			defer wg.Done()
-			if nodeAnalyzer, ok := analyzer.(NodeAnalyzer); ok && parseErr == nil {
+			if nodeAnalyzer, ok := analyzer.(NodeAnalyzer); ok {
 				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
 				return
 			}
