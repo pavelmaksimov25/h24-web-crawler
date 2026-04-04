@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
@@ -35,7 +36,7 @@ func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.Pa
 
 func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Handler, *http.ServeMux) {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
-	svc := application.NewWebPageCrawler(fetcher, analyzer)
+	svc := application.NewWebPageCrawler(fetcher, analyzer, 30*time.Second)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)
@@ -184,5 +185,24 @@ func TestHandleAnalyze_LinkCheckFails(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "link accessibility") {
 		t.Error("response does not contain link check error message")
+	}
+}
+
+func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
+	fetcher := &stubFetcher{body: "<html></html>"}
+	analyzer := &stubAnalyzer{err: domain.ErrCrawlTimeout}
+	_, mux := newTestHandler(fetcher, analyzer)
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusGatewayTimeout {
+		t.Errorf("POST /analyze status = %d, want %d", rec.Code, http.StatusGatewayTimeout)
+	}
+	if !strings.Contains(rec.Body.String(), "timed out") {
+		t.Error("response does not contain timeout error message")
 	}
 }

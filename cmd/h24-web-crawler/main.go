@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -40,7 +41,14 @@ func main() {
 		analyzer.NewLinkAnalyzer(httpLinkChecker),
 	)
 
-	webCrawler := application.NewWebPageCrawler(pageFetcher, pageAnalyzer)
+	crawlTimeout := 30 * time.Second
+	if val := os.Getenv("CRAWL_TIMEOUT"); val != "" {
+		if sec, err := strconv.Atoi(val); err == nil && sec > 0 {
+			crawlTimeout = time.Duration(sec) * time.Second
+		}
+	}
+
+	webCrawler := application.NewWebPageCrawler(pageFetcher, pageAnalyzer, crawlTimeout)
 
 	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()

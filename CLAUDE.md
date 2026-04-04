@@ -34,6 +34,13 @@ golangci-lint run ./...                            # linting
 docker-compose up --build                          # run via Docker
 ```
 
+### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `8080` | HTTP server port |
+| `CRAWL_TIMEOUT` | `30` | Maximum seconds for a full crawl (fetch + analysis) |
+
 ## Development Approach
 
 ### TDD — Mandatory, No Exceptions

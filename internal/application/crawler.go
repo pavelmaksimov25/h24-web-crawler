@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"time"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
@@ -12,11 +13,12 @@ import (
 type WebPageCrawler struct {
 	fetcher  domain.Fetcher
 	analyzer domain.Analyzer
+	timeout  time.Duration
 }
 
-// NewWebPageCrawler constructs the crawler with injected dependencies.
-func NewWebPageCrawler(fetcher domain.Fetcher, analyzer domain.Analyzer) *WebPageCrawler {
-	return &WebPageCrawler{fetcher: fetcher, analyzer: analyzer}
+// NewWebPageCrawler constructs the crawler with injected dependencies and a crawl timeout.
+func NewWebPageCrawler(fetcher domain.Fetcher, analyzer domain.Analyzer, timeout time.Duration) *WebPageCrawler {
+	return &WebPageCrawler{fetcher: fetcher, analyzer: analyzer, timeout: timeout}
 }
 
 func validateURL(rawURL string) error {
@@ -43,6 +45,9 @@ func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageI
 		return domain.PageInfo{}, err
 	}
 
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+
 	type result struct {
 		info domain.PageInfo
 		err  error
@@ -65,13 +70,19 @@ func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageI
 
 	select {
 	case r := <-ch:
+		if r.err != nil && ctx.Err() != nil {
+			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
+		}
 		return r.info, r.err
 	case <-ctx.Done():
 		select {
 		case r := <-ch:
-			return r.info, r.err
+			if r.err == nil {
+				return r.info, nil
+			}
+			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
 		default:
-			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrFetchFailed, ctx.Err())
+			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
 		}
 	}
 }
