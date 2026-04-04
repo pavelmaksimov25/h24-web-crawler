@@ -11,7 +11,7 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
 
-// stubNodeAnalyzer implements both domain.Analyzer and domain.NodeAnalyzer.
+// stubNodeAnalyzer implements both domain.Analyzer and application.NodeAnalyzer.
 // Its Analyze method panics to prove CompositeAnalyzer prefers AnalyzeNode.
 type stubNodeAnalyzer struct {
 	info domain.PageInfo

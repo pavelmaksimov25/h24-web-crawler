@@ -1,10 +1,6 @@
 package domain
 
-import (
-	"context"
-
-	"golang.org/x/net/html"
-)
+import "context"
 
 // Fetcher retrieves raw HTML content from a URL.
 type Fetcher interface {
@@ -19,11 +15,6 @@ type Analyzer interface {
 // Crawler orchestrates fetching and analysis of a web page.
 type Crawler interface {
 	Crawl(ctx context.Context, url string) (PageInfo, error)
-}
-
-// NodeAnalyzer extracts structured information from a pre-parsed HTML node tree.
-type NodeAnalyzer interface {
-	AnalyzeNode(ctx context.Context, doc *html.Node, pageURL string) (PageInfo, error)
 }
 
 // LinkChecker tests whether URLs are accessible.

@@ -47,7 +47,7 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 		wg.Add(1)
 		go func(idx int, analyzer domain.Analyzer) {
 			defer wg.Done()
-			if nodeAnalyzer, ok := analyzer.(domain.NodeAnalyzer); ok && parseErr == nil {
+			if nodeAnalyzer, ok := analyzer.(NodeAnalyzer); ok && parseErr == nil {
 				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
 				return
 			}

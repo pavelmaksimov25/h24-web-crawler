@@ -7,12 +7,13 @@ cmd/h24-web-crawler/
   main.go                        # entrypoint: wires dependencies, starts server
 internal/
   domain/
-    interfaces.go                # Fetcher, Analyzer, Crawler, NodeAnalyzer, LinkChecker
+    interfaces.go                # Fetcher, Analyzer, Crawler, LinkChecker
     models.go                    # PageInfo
     errors.go                    # domain error sentinels
   application/
     crawler.go                   # WebPageCrawler — orchestrates fetch → analyze
     composite_analyzer.go        # CompositeAnalyzer — concurrent fan-out, parse-once
+    node_analyzer.go             # NodeAnalyzer interface (parse-once optimization)
     merge.go                     # MergeFunc, ChainMerge, field-level merge functions
   infrastructure/
     http/
@@ -60,10 +61,6 @@ classDiagram
             <<interface>>
             +CheckLinks(ctx, urls) int, error
         }
-        class NodeAnalyzer {
-            <<interface>>
-            +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
-        }
         class PageInfo {
             +URL string
             +Title string
@@ -77,6 +74,10 @@ classDiagram
     }
 
     namespace application {
+        class NodeAnalyzer {
+            <<interface>>
+            +AnalyzeNode(ctx, doc, pageURL) PageInfo, error
+        }
         class WebPageCrawler {
             -fetcher Fetcher
             -analyzer Analyzer
@@ -172,7 +173,7 @@ application     (orchestration: WebPageCrawler, CompositeAnalyzer)
 infrastructure  (implementations: fetcher, analyzers, link_checker, http handler)
 ```
 
-**Rule:** dependencies point inward. Infrastructure implements domain interfaces and may depend on application. Application depends only on domain. Domain imports nothing from other internal packages.
+**Rule:** dependencies point inward. Infrastructure implements domain interfaces and may depend on application. Application depends only on domain (and `golang.org/x/net/html` for the parse-once `NodeAnalyzer` interface). Domain imports nothing from other internal packages and has zero external dependencies.
 
 ## Concurrent Analyzer Pipeline
 

@@ -7,11 +7,11 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
-var _ domain.NodeAnalyzer = (*analyzer.HtmlVersionAnalyzer)(nil)
+var _ application.NodeAnalyzer = (*analyzer.HtmlVersionAnalyzer)(nil)
 
 func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
