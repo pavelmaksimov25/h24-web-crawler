@@ -188,6 +188,51 @@ func TestHandleAnalyze_LinkCheckFails(t *testing.T) {
 	}
 }
 
+func TestHandleIndex_ContainsCSS(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "<style>") {
+		t.Error("GET / response does not contain embedded CSS")
+	}
+}
+
+func TestHandleIndex_ContainsLoadingIndicator(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "hx-indicator") {
+		t.Error("GET / response does not contain hx-indicator attribute")
+	}
+	if !strings.Contains(body, "htmx-indicator") {
+		t.Error("GET / response does not contain spinner element with htmx-indicator class")
+	}
+}
+
+func TestHandleIndex_ContainsErrorSwapHandler(t *testing.T) {
+	_, mux := newTestHandler(&stubFetcher{}, &stubAnalyzer{})
+
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	body := rec.Body.String()
+	if !strings.Contains(body, "htmx:beforeSwap") {
+		t.Error("GET / response does not contain htmx:beforeSwap event handler")
+	}
+	if !strings.Contains(body, "shouldSwap") {
+		t.Error("GET / response does not contain shouldSwap assignment for error handling")
+	}
+}
+
 func TestHandleAnalyze_CrawlTimeout(t *testing.T) {
 	fetcher := &stubFetcher{body: "<html></html>"}
 	analyzer := &stubAnalyzer{err: domain.ErrCrawlTimeout}
