@@ -2,10 +2,16 @@ package analyzer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
+
+var _ domain.NodeAnalyzer = (*analyzer.HeadingAnalyzer)(nil)
 
 func TestHeadingAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -84,5 +90,18 @@ func TestHeadingAnalyzer_Analyze(t *testing.T) {
 				t.Errorf("HeadingH6 = %d, want %d", info.HeadingH6, tt.wantH6)
 			}
 		})
+	}
+}
+
+func TestHeadingAnalyzer_AnalyzeNode(t *testing.T) {
+	headingAnalyzer := analyzer.NewHeadingAnalyzer()
+	doc, _ := html.Parse(strings.NewReader(`<h1>A</h1><h2>B</h2><h3>C</h3>`))
+	info, err := headingAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	if err != nil {
+		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
+	}
+	if info.HeadingH1 != 1 || info.HeadingH2 != 1 || info.HeadingH3 != 1 {
+		t.Errorf("AnalyzeNode() = H1:%d H2:%d H3:%d, want H1:1 H2:1 H3:1",
+			info.HeadingH1, info.HeadingH2, info.HeadingH3)
 	}
 }

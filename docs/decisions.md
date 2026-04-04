@@ -36,6 +36,10 @@ Infrastructure errors are wrapped with domain sentinels (`ErrFetchFailed`, `ErrP
 
 Requests include a full set of Chrome-like headers (User-Agent, Accept, Sec-Ch-Ua, Sec-Fetch-* etc.) via a shared `httpheaders` package used by both the fetcher and link checker. **Why:** Sites behind bot protection (e.g., Akamai Bot Manager on home24.de) reject requests that lack realistic browser headers with 403. A custom UA like `h24-web-crawler/1.0` is not enough — the full header fingerprint matters. `Accept-Encoding` is intentionally omitted so Go's default transport handles gzip decompression transparently.
 
+### Concurrent Analyzers with Parse-Once
+
+All analyzers run concurrently via goroutines, and the HTML is parsed once in the `CompositeAnalyzer` before fanning out. **Why:** The 4 CPU-only analyzers (title, version, headings, login form) were blocked waiting for the network-bound `LinkAnalyzer`. Running them in parallel eliminates this bottleneck. Parsing once saves 4 redundant `html.Parse()` calls. An optional `NodeAnalyzer` interface in the application layer lets analyzers receive the pre-parsed `*html.Node` tree; those that don't implement it fall back to the string-based `Analyze` path. Results are merged in registration order for deterministic output.
+
 ### Struct Fields for Heading Counts
 
 Heading counts use six individual int fields (`HeadingH1` through `HeadingH6`) rather than a `map[string]int`. **Why:** Preserves `PageInfo` comparability with `==` (maps break this in Go), keeps the merge logic uniform with the existing non-zero overlay pattern, and allows direct field access in templates without `index` or `range` helpers.

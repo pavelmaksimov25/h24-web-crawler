@@ -2,10 +2,16 @@ package analyzer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
+
+var _ domain.NodeAnalyzer = (*analyzer.HtmlVersionAnalyzer)(nil)
 
 func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -83,6 +89,31 @@ func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 			info, err := analyzer.Analyze(context.Background(), tt.html, "")
 			if err != nil {
 				t.Fatalf("Analyze() unexpected error: %v", err)
+			}
+			if info.HTMLVersion != tt.wantVersion {
+				t.Errorf("HTMLVersion = %q, want %q", info.HTMLVersion, tt.wantVersion)
+			}
+		})
+	}
+}
+
+func TestHtmlVersionAnalyzer_AnalyzeNode(t *testing.T) {
+	tests := []struct {
+		name        string
+		html        string
+		wantVersion string
+	}{
+		{"HTML5 via node", `<!DOCTYPE html><html><head></head><body></body></html>`, "HTML5"},
+		{"no doctype via node", `<html><body></body></html>`, "Unknown"},
+	}
+
+	versionAnalyzer := analyzer.NewHtmlVersionAnalyzer()
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc, _ := html.Parse(strings.NewReader(tt.html))
+			info, err := versionAnalyzer.AnalyzeNode(context.Background(), doc, "")
+			if err != nil {
+				t.Fatalf("AnalyzeNode() unexpected error: %v", err)
 			}
 			if info.HTMLVersion != tt.wantVersion {
 				t.Errorf("HTMLVersion = %q, want %q", info.HTMLVersion, tt.wantVersion)

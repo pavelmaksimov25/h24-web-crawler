@@ -2,6 +2,10 @@ package application
 
 import (
 	"context"
+	"strings"
+	"sync"
+
+	"golang.org/x/net/html"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
@@ -16,16 +20,44 @@ func NewCompositeAnalyzer(analyzers ...domain.Analyzer) *CompositeAnalyzer {
 	return &CompositeAnalyzer{analyzers: analyzers}
 }
 
-// Analyze runs each child analyzer and merges the partial PageInfo results.
-// Fails fast on the first error.
-func (c *CompositeAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
+// analyzerResult holds the output of a single analyzer goroutine.
+type analyzerResult struct {
+	info domain.PageInfo
+	err  error
+}
+
+// Analyze parses the HTML once, runs all child analyzers concurrently,
+// and merges results in registration order. Returns the first error by index.
+func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
+	if len(compositeAnalyzer.analyzers) == 0 {
+		return domain.PageInfo{}, nil
+	}
+
+	doc, parseErr := html.Parse(strings.NewReader(htmlBody))
+
+	results := make([]analyzerResult, len(compositeAnalyzer.analyzers))
+	var wg sync.WaitGroup
+
+	for idx, a := range compositeAnalyzer.analyzers {
+		wg.Add(1)
+		go func(idx int, analyzer domain.Analyzer) {
+			defer wg.Done()
+			if nodeAnalyzer, ok := analyzer.(domain.NodeAnalyzer); ok && parseErr == nil {
+				results[idx].info, results[idx].err = nodeAnalyzer.AnalyzeNode(ctx, doc, pageURL)
+				return
+			}
+			results[idx].info, results[idx].err = analyzer.Analyze(ctx, htmlBody, pageURL) // fallback
+		}(idx, a)
+	}
+
+	wg.Wait()
+
 	var merged domain.PageInfo
-	for _, analyzer := range c.analyzers {
-		partial, err := analyzer.Analyze(ctx, htmlBody, pageURL)
-		if err != nil {
-			return domain.PageInfo{}, err
+	for _, res := range results {
+		if res.err != nil {
+			return domain.PageInfo{}, res.err
 		}
-		merged = mergePageInfo(merged, partial)
+		merged = mergePageInfo(merged, res.info)
 	}
 	return merged, nil
 }

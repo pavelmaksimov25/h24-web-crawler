@@ -2,10 +2,16 @@ package analyzer_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"golang.org/x/net/html"
+
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
+
+var _ domain.NodeAnalyzer = (*analyzer.PageTitleAnalyzer)(nil)
 
 func TestPageTitleAnalyzer_Analyze(t *testing.T) {
 	tests := []struct {
@@ -51,5 +57,17 @@ func TestPageTitleAnalyzer_Analyze(t *testing.T) {
 				t.Errorf("Title = %q, want %q", info.Title, tt.wantTitle)
 			}
 		})
+	}
+}
+
+func TestPageTitleAnalyzer_AnalyzeNode(t *testing.T) {
+	titleAnalyzer := analyzer.NewPageTitleAnalyzer()
+	doc, _ := html.Parse(strings.NewReader(`<!DOCTYPE html><html><head><title>Node Title</title></head><body></body></html>`))
+	info, err := titleAnalyzer.AnalyzeNode(context.Background(), doc, "")
+	if err != nil {
+		t.Fatalf("AnalyzeNode() unexpected error: %v", err)
+	}
+	if info.Title != "Node Title" {
+		t.Errorf("Title = %q, want %q", info.Title, "Node Title")
 	}
 }
