@@ -48,6 +48,10 @@ func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageI
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 
+	if ctx.Err() != nil {
+		return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
+	}
+
 	type result struct {
 		info domain.PageInfo
 		err  error
