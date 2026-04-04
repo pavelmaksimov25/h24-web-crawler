@@ -1,5 +1,42 @@
 # Architecture
 
+## Folder Structure
+
+```
+cmd/h24-web-crawler/
+  main.go                        # entrypoint: wires dependencies, starts server
+internal/
+  domain/
+    interfaces.go                # Fetcher, Analyzer, Crawler, NodeAnalyzer, LinkChecker
+    models.go                    # PageInfo
+    errors.go                    # domain error sentinels
+  application/
+    crawler.go                   # WebPageCrawler — orchestrates fetch → analyze
+    composite_analyzer.go        # CompositeAnalyzer — concurrent fan-out, parse-once
+    merge.go                     # MergeFunc, ChainMerge, field-level merge functions
+  infrastructure/
+    http/
+      handler.go                 # HTTP handlers (index, analyze)
+      routes.go                  # route registration
+    fetcher/
+      fetcher.go                 # HTTPFetcher — implements Fetcher
+    analyzer/
+      html_version_analyzer.go   # detects DOCTYPE / HTML version
+      page_title_analyzer.go     # extracts <title>
+      heading_analyzer.go        # counts h1–h6
+      login_form_analyzer.go     # detects login forms
+      link_analyzer.go           # classifies links, checks accessibility
+    link_checker/
+      link_checker.go            # HTTPLinkChecker — bounded concurrent HEAD/GET
+    httpheaders/
+      headers.go                 # browser-like request headers
+templates/
+  index.html                     # form + CSS + HTMX
+  result.html                    # analysis results partial
+  error.html                     # error message partial
+  templates.go                   # go:embed setup
+```
+
 ## Class Diagram
 
 ```mermaid
@@ -48,7 +85,12 @@ classDiagram
         }
         class CompositeAnalyzer {
             -analyzers []Analyzer
+            -mergeFunc MergeFunc
             +Analyze(ctx, htmlBody, pageURL) PageInfo, error
+        }
+        class MergeFunc {
+            <<function type>>
+            (base, overlay PageInfo) PageInfo
         }
     }
 
@@ -115,6 +157,7 @@ classDiagram
     WebPageCrawler --> Analyzer : uses
     CompositeAnalyzer --> "many" Analyzer : orchestrates
     CompositeAnalyzer ..> NodeAnalyzer : type-asserts
+    CompositeAnalyzer --> MergeFunc : uses
     LinkAnalyzer --> LinkChecker : uses
     Handler --> Crawler : uses
 ```
@@ -146,5 +189,20 @@ CompositeAnalyzer.Analyze(htmlBody)
   |
   |-- WaitGroup.Wait()
   |
-  |-- merge results in registration order
+  |-- merge results in registration order (via MergeFunc)
 ```
+
+## Composable Merge Strategy
+
+Results from concurrent analyzers are merged using a `MergeFunc`. The default merge (`DefaultMerge`) composes field-level functions via `ChainMerge`, each with explicit semantics:
+
+| Function | Fields | Strategy |
+|---|---|---|
+| `MergeURL` | URL | overwrite if non-empty |
+| `MergeTitle` | Title | overwrite if non-empty |
+| `MergeHTMLVersion` | HTMLVersion | overwrite if non-empty |
+| `MergeHeadings` | HeadingH1–H6 | overwrite if non-zero |
+| `MergeLinkCounts` | InternalLinks, ExternalLinks, InaccessibleLinks | sum |
+| `MergeLoginForm` | HasLoginForm | boolean OR |
+
+Custom strategies can be assembled by composing different field-level functions via `ChainMerge` or passing any `MergeFunc` to `NewCompositeAnalyzer`.

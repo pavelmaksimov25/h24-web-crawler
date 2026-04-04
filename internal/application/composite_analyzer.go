@@ -13,11 +13,16 @@ import (
 // CompositeAnalyzer runs multiple Analyzer implementations and merges their partial results.
 type CompositeAnalyzer struct {
 	analyzers []domain.Analyzer
+	mergeFunc MergeFunc
 }
 
-// NewCompositeAnalyzer creates a CompositeAnalyzer from the given analyzers.
-func NewCompositeAnalyzer(analyzers ...domain.Analyzer) *CompositeAnalyzer {
-	return &CompositeAnalyzer{analyzers: analyzers}
+// NewCompositeAnalyzer creates a CompositeAnalyzer with the given merge strategy.
+// If mergeFunc is nil, DefaultMerge is used.
+func NewCompositeAnalyzer(mergeFunc MergeFunc, analyzers ...domain.Analyzer) *CompositeAnalyzer {
+	if mergeFunc == nil {
+		mergeFunc = DefaultMerge()
+	}
+	return &CompositeAnalyzer{analyzers: analyzers, mergeFunc: mergeFunc}
 }
 
 // analyzerResult holds the output of a single analyzer goroutine.
@@ -57,51 +62,7 @@ func (compositeAnalyzer *CompositeAnalyzer) Analyze(ctx context.Context, htmlBod
 		if res.err != nil {
 			return domain.PageInfo{}, res.err
 		}
-		merged = mergePageInfo(merged, res.info)
+		merged = compositeAnalyzer.mergeFunc(merged, res.info)
 	}
 	return merged, nil
-}
-
-// mergePageInfo takes non-zero values from overlay into base.
-func mergePageInfo(base, overlay domain.PageInfo) domain.PageInfo {
-	if overlay.URL != "" {
-		base.URL = overlay.URL
-	}
-	if overlay.Title != "" {
-		base.Title = overlay.Title
-	}
-	if overlay.HTMLVersion != "" {
-		base.HTMLVersion = overlay.HTMLVersion
-	}
-	if overlay.HeadingH1 != 0 {
-		base.HeadingH1 = overlay.HeadingH1
-	}
-	if overlay.HeadingH2 != 0 {
-		base.HeadingH2 = overlay.HeadingH2
-	}
-	if overlay.HeadingH3 != 0 {
-		base.HeadingH3 = overlay.HeadingH3
-	}
-	if overlay.HeadingH4 != 0 {
-		base.HeadingH4 = overlay.HeadingH4
-	}
-	if overlay.HeadingH5 != 0 {
-		base.HeadingH5 = overlay.HeadingH5
-	}
-	if overlay.HeadingH6 != 0 {
-		base.HeadingH6 = overlay.HeadingH6
-	}
-	if overlay.InternalLinks != 0 {
-		base.InternalLinks = overlay.InternalLinks
-	}
-	if overlay.ExternalLinks != 0 {
-		base.ExternalLinks = overlay.ExternalLinks
-	}
-	if overlay.InaccessibleLinks != 0 {
-		base.InaccessibleLinks = overlay.InaccessibleLinks
-	}
-	if overlay.HasLoginForm {
-		base.HasLoginForm = overlay.HasLoginForm
-	}
-	return base
 }

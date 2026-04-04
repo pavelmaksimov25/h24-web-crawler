@@ -81,10 +81,10 @@ func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageI
 	case <-ctx.Done():
 		select {
 		case r := <-ch:
-			if r.err == nil {
-				return r.info, nil
+			if r.err != nil {
+				return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
 			}
-			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
+			return r.info, nil
 		default:
 			return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrCrawlTimeout, ctx.Err())
 		}

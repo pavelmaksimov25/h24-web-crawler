@@ -77,7 +77,7 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			composite := application.NewCompositeAnalyzer(tt.analyzers...)
+			composite := application.NewCompositeAnalyzer(nil, tt.analyzers...)
 			got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
 
 			if tt.wantErr != nil {
@@ -98,7 +98,7 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 
 func TestCompositeAnalyzer_NodeAnalyzerPreferred(t *testing.T) {
 	// stubNodeAnalyzer.Analyze panics — if this test passes, AnalyzeNode was called instead
-	composite := application.NewCompositeAnalyzer(
+	composite := application.NewCompositeAnalyzer(nil,
 		&stubNodeAnalyzer{info: domain.PageInfo{Title: "FromNode", HTMLVersion: "HTML5"}},
 	)
 	got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
@@ -111,7 +111,7 @@ func TestCompositeAnalyzer_NodeAnalyzerPreferred(t *testing.T) {
 }
 
 func TestCompositeAnalyzer_MixedNodeAndPlainAnalyzers(t *testing.T) {
-	composite := application.NewCompositeAnalyzer(
+	composite := application.NewCompositeAnalyzer(nil,
 		&stubNodeAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
 		&stubAnalyzer{info: domain.PageInfo{Title: "Plain"}},
 		&stubNodeAnalyzer{info: domain.PageInfo{HasLoginForm: true}},
@@ -127,7 +127,7 @@ func TestCompositeAnalyzer_MixedNodeAndPlainAnalyzers(t *testing.T) {
 }
 
 func TestCompositeAnalyzer_ErrorByRegistrationOrder(t *testing.T) {
-	composite := application.NewCompositeAnalyzer(
+	composite := application.NewCompositeAnalyzer(nil,
 		&stubNodeAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
 		&stubNodeAnalyzer{err: domain.ErrParseFailed},
 		&stubNodeAnalyzer{info: domain.PageInfo{Title: "Should be discarded"}},
@@ -135,5 +135,49 @@ func TestCompositeAnalyzer_ErrorByRegistrationOrder(t *testing.T) {
 	_, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
 	if !errors.Is(err, domain.ErrParseFailed) {
 		t.Fatalf("error = %v, want %v", err, domain.ErrParseFailed)
+	}
+}
+
+func TestCompositeAnalyzer_WithCustomMerge(t *testing.T) {
+	tests := []struct {
+		name      string
+		mergeFunc application.MergeFunc
+		analyzers []domain.Analyzer
+		wantInfo  domain.PageInfo
+	}{
+		{
+			name: "custom lambda merge is used",
+			mergeFunc: func(base, overlay domain.PageInfo) domain.PageInfo {
+				base.HeadingH1 += overlay.HeadingH1
+				return base
+			},
+			analyzers: []domain.Analyzer{
+				&stubAnalyzer{info: domain.PageInfo{HeadingH1: 3}},
+				&stubAnalyzer{info: domain.PageInfo{HeadingH1: 7}},
+			},
+			wantInfo: domain.PageInfo{HeadingH1: 10},
+		},
+		{
+			name:      "nil merge func defaults to default merge",
+			mergeFunc: nil,
+			analyzers: []domain.Analyzer{
+				&stubAnalyzer{info: domain.PageInfo{Title: "Keep", HeadingH1: 2}},
+				&stubAnalyzer{info: domain.PageInfo{HTMLVersion: "HTML5"}},
+			},
+			wantInfo: domain.PageInfo{Title: "Keep", HeadingH1: 2, HTMLVersion: "HTML5"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			composite := application.NewCompositeAnalyzer(tt.mergeFunc, tt.analyzers...)
+			got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != tt.wantInfo {
+				t.Errorf("Analyze() = %+v, want %+v", got, tt.wantInfo)
+			}
+		})
 	}
 }
