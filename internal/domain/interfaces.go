@@ -2,8 +2,8 @@ package domain
 
 import "context"
 
-// PageFetcher retrieves raw HTML content from a URL.
-type PageFetcher interface {
+// Fetcher retrieves raw HTML content from a URL.
+type Fetcher interface {
 	Fetch(ctx context.Context, url string) (htmlBody string, err error)
 }
 

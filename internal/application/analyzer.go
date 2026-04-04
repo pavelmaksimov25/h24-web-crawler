@@ -10,14 +10,14 @@ import (
 
 // AnalyzerService orchestrates the URL analysis workflow.
 type AnalyzerService struct {
-	fetcher      domain.PageFetcher
+	fetcher      domain.Fetcher
 	analyzer     domain.PageAnalyzer
 	linkAnalyzer domain.LinkAnalyzer
 	linkChecker  domain.LinkChecker
 }
 
 // NewAnalyzerService constructs the service with injected dependencies.
-func NewAnalyzerService(f domain.PageFetcher, a domain.PageAnalyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
+func NewAnalyzerService(f domain.Fetcher, a domain.PageAnalyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
 	return &AnalyzerService{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
 }
 
