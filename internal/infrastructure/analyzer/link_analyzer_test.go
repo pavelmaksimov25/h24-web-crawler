@@ -1,4 +1,4 @@
-package parser_test
+package analyzer_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
 type stubLinkChecker struct {
@@ -128,7 +128,7 @@ func TestLinkAnalyzer_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			analyzer := parser.NewLinkAnalyzer(tt.checker)
+			analyzer := analyzer.NewLinkAnalyzer(tt.checker)
 			info, err := analyzer.Analyze(context.Background(), tt.html, tt.pageURL)
 
 			if tt.wantErr != nil {

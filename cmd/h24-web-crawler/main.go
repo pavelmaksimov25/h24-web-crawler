@@ -10,9 +10,9 @@ import (
 	"github.com/joho/godotenv"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/crawler"
 	infrahttp "github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/http"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
 	"github.com/pavelmaksimov25/h24-web-crawler/templates"
 )
 
@@ -32,14 +32,14 @@ func main() {
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
 	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
 
-	analyzer := parser.NewCompositeAnalyzer(
-		parser.NewHtmlVersionAnalyzer(),
-		parser.NewPageTitleAnalyzer(),
-		parser.NewLoginFormAnalyzer(),
-		parser.NewLinkAnalyzer(linkChecker),
+	pageAnalyzer := analyzer.NewCompositeAnalyzer(
+		analyzer.NewHtmlVersionAnalyzer(),
+		analyzer.NewPageTitleAnalyzer(),
+		analyzer.NewLoginFormAnalyzer(),
+		analyzer.NewLinkAnalyzer(linkChecker),
 	)
 
-	webCrawler := application.NewWebPageCrawler(fetcher, analyzer)
+	webCrawler := application.NewWebPageCrawler(fetcher, pageAnalyzer)
 
 	handler := infrahttp.NewHandler(webCrawler, tmpl)
 	mux := http.NewServeMux()

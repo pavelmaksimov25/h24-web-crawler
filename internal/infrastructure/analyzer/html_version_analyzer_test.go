@@ -1,10 +1,10 @@
-package parser_test
+package analyzer_test
 
 import (
 	"context"
 	"testing"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
 func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
@@ -77,7 +77,7 @@ func TestHtmlVersionAnalyzer_Analyze(t *testing.T) {
 		},
 	}
 
-	analyzer := parser.NewHtmlVersionAnalyzer()
+	analyzer := analyzer.NewHtmlVersionAnalyzer()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			info, err := analyzer.Analyze(context.Background(), tt.html, "")

@@ -1,4 +1,4 @@
-package parser_test
+package analyzer_test
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/parser"
+	"github.com/pavelmaksimov25/h24-web-crawler/internal/infrastructure/analyzer"
 )
 
 type stubAnalyzer struct {
@@ -66,7 +66,7 @@ func TestCompositeAnalyzer_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			composite := parser.NewCompositeAnalyzer(tt.analyzers...)
+			composite := analyzer.NewCompositeAnalyzer(tt.analyzers...)
 			got, err := composite.Analyze(context.Background(), "<html></html>", "https://example.com")
 
 			if tt.wantErr != nil {
