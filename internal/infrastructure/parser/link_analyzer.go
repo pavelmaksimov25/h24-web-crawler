@@ -11,24 +11,34 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
 
-// AnalyzeLinks extracts all <a href> links from the HTML, resolves them against
-// pageURL, and classifies them as internal (same host) or external (different host).
-// Internal/external counts include duplicates; the Links slice is deduplicated.
-func (a *HTMLAnalyzer) AnalyzeLinks(_ context.Context, htmlBody string, pageURL string) (domain.LinkAnalysis, error) {
+// LinkAnalyzer extracts, classifies, and checks accessibility of links in an HTML document.
+type LinkAnalyzer struct {
+	checker domain.LinkChecker
+}
+
+// NewLinkAnalyzer creates a new LinkAnalyzer with the given link checker.
+func NewLinkAnalyzer(checker domain.LinkChecker) *LinkAnalyzer {
+	return &LinkAnalyzer{checker: checker}
+}
+
+// Analyze parses the HTML, classifies links as internal or external,
+// checks their accessibility, and returns a partial PageInfo with link counts.
+func (a *LinkAnalyzer) Analyze(ctx context.Context, htmlBody string, pageURL string) (domain.PageInfo, error) {
 	base, err := url.Parse(pageURL)
 	if err != nil || base.Host == "" {
-		return domain.LinkAnalysis{}, fmt.Errorf("%w: invalid page URL", domain.ErrParseFailed)
+		return domain.PageInfo{}, fmt.Errorf("%w: invalid page URL", domain.ErrParseFailed)
 	}
 
 	doc, err := html.Parse(strings.NewReader(htmlBody))
 	if err != nil {
-		return domain.LinkAnalysis{}, fmt.Errorf("%w: %v", domain.ErrParseFailed, err)
+		return domain.PageInfo{}, fmt.Errorf("%w: %v", domain.ErrParseFailed, err)
 	}
 
 	hrefs := extractHrefs(doc)
 
-	var result domain.LinkAnalysis
+	var info domain.PageInfo
 	seen := make(map[string]struct{})
+	var links []string
 
 	for _, href := range hrefs {
 		resolved, internal, ok := resolveAndClassify(href, base)
@@ -37,18 +47,24 @@ func (a *HTMLAnalyzer) AnalyzeLinks(_ context.Context, htmlBody string, pageURL 
 		}
 
 		if internal {
-			result.InternalLinks++
+			info.InternalLinks++
 		} else {
-			result.ExternalLinks++
+			info.ExternalLinks++
 		}
 
 		if _, dup := seen[resolved]; !dup {
 			seen[resolved] = struct{}{}
-			result.Links = append(result.Links, resolved)
+			links = append(links, resolved)
 		}
 	}
 
-	return result, nil
+	inaccessible, err := a.checker.CheckLinks(ctx, links)
+	if err != nil {
+		return domain.PageInfo{}, err
+	}
+	info.InaccessibleLinks = inaccessible
+
+	return info, nil
 }
 
 func extractHrefs(n *html.Node) []string {
@@ -78,14 +94,12 @@ func resolveAndClassify(href string, base *url.URL) (resolved string, internal b
 		return "", false, false
 	}
 
-	// Filter non-HTTP(S) absolute schemes before resolution.
 	if ref.Scheme != "" && ref.Scheme != "http" && ref.Scheme != "https" {
 		return "", false, false
 	}
 
 	abs := base.ResolveReference(ref)
 
-	// After resolution, verify the scheme is HTTP(S).
 	if abs.Scheme != "http" && abs.Scheme != "https" {
 		return "", false, false
 	}

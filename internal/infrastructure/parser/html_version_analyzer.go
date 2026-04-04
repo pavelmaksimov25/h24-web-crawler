@@ -27,3 +27,49 @@ func (a *HtmlVersionAnalyzer) Analyze(_ context.Context, htmlBody string, _ stri
 		HTMLVersion: detectHTMLVersion(doc),
 	}, nil
 }
+
+func detectHTMLVersion(doc *html.Node) string {
+	for c := doc.FirstChild; c != nil; c = c.NextSibling {
+		if c.Type == html.DoctypeNode {
+			return classifyDoctype(c)
+		}
+	}
+	return "Unknown"
+}
+
+func classifyDoctype(n *html.Node) string {
+	publicID := ""
+	for _, a := range n.Attr {
+		if a.Key == "public" {
+			publicID = a.Val
+			break
+		}
+	}
+
+	if publicID == "" {
+		return "HTML5"
+	}
+
+	upper := strings.ToUpper(publicID)
+	switch {
+	case strings.Contains(upper, "DTD HTML 4.01"):
+		return classifyVariant("HTML 4.01", upper)
+	case strings.Contains(upper, "DTD XHTML 1.0"):
+		return classifyVariant("XHTML 1.0", upper)
+	case strings.Contains(upper, "DTD XHTML 1.1"):
+		return "XHTML 1.1"
+	default:
+		return "Unknown"
+	}
+}
+
+func classifyVariant(base, upperPublicID string) string {
+	switch {
+	case strings.Contains(upperPublicID, "TRANSITIONAL"):
+		return base + " Transitional"
+	case strings.Contains(upperPublicID, "FRAMESET"):
+		return base + " Frameset"
+	default:
+		return base + " Strict"
+	}
+}
