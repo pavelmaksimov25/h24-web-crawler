@@ -33,9 +33,9 @@ func main() {
 	linkCheckClient := &http.Client{Timeout: 5 * time.Second}
 	linkChecker := crawler.NewHTTPLinkChecker(linkCheckClient, 10)
 
-	service := application.NewAnalyzerService(fetcher, analyzer, analyzer, linkChecker)
+	crawler := application.NewWebPageCrawler(fetcher, analyzer, analyzer, linkChecker)
 
-	handler := infrahttp.NewHandler(service, tmpl)
+	handler := infrahttp.NewHandler(crawler, tmpl)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux)
 

@@ -58,7 +58,7 @@ func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer, opts ...func(*
 		opt(la, lc)
 	}
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
-	svc := application.NewAnalyzerService(fetcher, analyzer, la, lc)
+	svc := application.NewWebPageCrawler(fetcher, analyzer, la, lc)
 	h := infrahttp.NewHandler(svc, tmpl)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux)

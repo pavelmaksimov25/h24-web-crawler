@@ -8,21 +8,19 @@ import (
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
 
-// AnalyzerService orchestrates the URL analysis workflow.
-type AnalyzerService struct {
+// WebPageCrawler orchestrates the URL crawling workflow.
+type WebPageCrawler struct {
 	fetcher      domain.Fetcher
 	analyzer     domain.Analyzer
 	linkAnalyzer domain.LinkAnalyzer
 	linkChecker  domain.LinkChecker
 }
 
-// NewAnalyzerService constructs the service with injected dependencies.
-func NewAnalyzerService(f domain.Fetcher, a domain.Analyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *AnalyzerService {
-	return &AnalyzerService{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
+// NewWebPageCrawler constructs the crawler with injected dependencies.
+func NewWebPageCrawler(f domain.Fetcher, a domain.Analyzer, la domain.LinkAnalyzer, lc domain.LinkChecker) *WebPageCrawler {
+	return &WebPageCrawler{fetcher: f, analyzer: a, linkAnalyzer: la, linkChecker: lc}
 }
 
-// I decided to keep it here for now as making the whole new structure for 20 lines function is a bit overhead.
-// Later could be extracted to the URL validator.
 func validateURL(rawURL string) error {
 	if rawURL == "" {
 		return domain.ErrInvalidURL
@@ -40,9 +38,9 @@ func validateURL(rawURL string) error {
 	return nil
 }
 
-// Analyze validates the URL, then fetches and analyzes the page in a
+// Crawl validates the URL, then fetches and analyzes the page in a
 // background goroutine with context cancellation support.
-func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.PageInfo, error) {
+func (s *WebPageCrawler) Crawl(ctx context.Context, rawURL string) (domain.PageInfo, error) {
 	if err := validateURL(rawURL); err != nil {
 		return domain.PageInfo{}, err
 	}
@@ -87,7 +85,6 @@ func (s *AnalyzerService) Analyze(ctx context.Context, rawURL string) (domain.Pa
 	case r := <-ch:
 		return r.info, r.err
 	case <-ctx.Done():
-		// Prefer the goroutine result if it completed at the same time as cancellation.
 		select {
 		case r := <-ch:
 			return r.info, r.err

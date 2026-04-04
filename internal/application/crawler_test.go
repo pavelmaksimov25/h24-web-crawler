@@ -45,7 +45,7 @@ func (lc *stubLinkChecker) CheckLinks(_ context.Context, _ []string) (int, error
 	return lc.inaccessible, lc.err
 }
 
-func TestAnalyzerService_Analyze(t *testing.T) {
+func TestWebPageCrawler_Crawl(t *testing.T) {
 	tests := []struct {
 		name         string
 		url          string
@@ -204,37 +204,37 @@ func TestAnalyzerService_Analyze(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			svc := application.NewAnalyzerService(tt.fetcher, tt.analyzer, tt.linkAnalyzer, tt.linkChecker)
-			got, err := svc.Analyze(context.Background(), tt.url)
+			svc := application.NewWebPageCrawler(tt.fetcher, tt.analyzer, tt.linkAnalyzer, tt.linkChecker)
+			got, err := svc.Crawl(context.Background(), tt.url)
 
 			if tt.wantErr != nil {
 				if !errors.Is(err, tt.wantErr) {
-					t.Fatalf("Analyze(%q) error = %v, want %v", tt.url, err, tt.wantErr)
+					t.Fatalf("Crawl(%q) error = %v, want %v", tt.url, err, tt.wantErr)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("Analyze(%q) unexpected error: %v", tt.url, err)
+				t.Fatalf("Crawl(%q) unexpected error: %v", tt.url, err)
 			}
 			if got != tt.wantInfo {
-				t.Errorf("Analyze(%q) = %+v, want %+v", tt.url, got, tt.wantInfo)
+				t.Errorf("Crawl(%q) = %+v, want %+v", tt.url, got, tt.wantInfo)
 			}
 		})
 	}
 }
 
-func TestAnalyzerService_Analyze_CanceledContext(t *testing.T) {
+func TestWebPageCrawler_Crawl_CanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
 	// Use a slow fetcher stub that respects context
 	fetcher := &stubFetcher{body: "<html></html>"}
 	analyzer := &stubAnalyzer{info: domain.PageInfo{Title: "T"}}
-	svc := application.NewAnalyzerService(fetcher, analyzer, &stubLinkAnalyzer{}, &stubLinkChecker{})
+	svc := application.NewWebPageCrawler(fetcher, analyzer, &stubLinkAnalyzer{}, &stubLinkChecker{})
 
-	_, err := svc.Analyze(ctx, "https://example.com")
+	_, err := svc.Crawl(ctx, "https://example.com")
 
 	if !errors.Is(err, domain.ErrFetchFailed) {
-		t.Fatalf("Analyze() with canceled context: error = %v, want %v", err, domain.ErrFetchFailed)
+		t.Fatalf("Crawl() with canceled context: error = %v, want %v", err, domain.ErrFetchFailed)
 	}
 }

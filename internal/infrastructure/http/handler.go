@@ -5,19 +5,18 @@ import (
 	"html/template"
 	"net/http"
 
-	"github.com/pavelmaksimov25/h24-web-crawler/internal/application"
 	"github.com/pavelmaksimov25/h24-web-crawler/internal/domain"
 )
 
 // Handler holds HTTP handlers for the web crawler application.
 type Handler struct {
-	analyzer  *application.AnalyzerService
+	crawler   domain.Crawler
 	templates *template.Template
 }
 
-// NewHandler creates a handler with the given analyzer service and templates.
-func NewHandler(analyzer *application.AnalyzerService, tmpl *template.Template) *Handler {
-	return &Handler{analyzer: analyzer, templates: tmpl}
+// NewHandler creates a handler with the given crawler and templates.
+func NewHandler(crawler domain.Crawler, tmpl *template.Template) *Handler {
+	return &Handler{crawler: crawler, templates: tmpl}
 }
 
 // HandleIndex renders the main page with the URL submission form.
@@ -28,7 +27,7 @@ func (h *Handler) HandleIndex(w http.ResponseWriter, _ *http.Request) {
 // HandleAnalyze processes the form submission, runs analysis, returns results partial.
 func (h *Handler) HandleAnalyze(w http.ResponseWriter, r *http.Request) {
 	rawURL := r.FormValue("url")
-	result, err := h.analyzer.Analyze(r.Context(), rawURL)
+	result, err := h.crawler.Crawl(r.Context(), rawURL)
 	if err != nil {
 		statusCode := http.StatusInternalServerError
 		errMsg := "An unexpected error occurred."
