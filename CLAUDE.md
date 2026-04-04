@@ -108,10 +108,13 @@ internal/
   domain/                  # core types and interfaces, zero external dependencies
   application/             # use case orchestration (WebPageCrawler, CompositeAnalyzer)
   infrastructure/
-    http/                  # HTTP handlers, routes, template rendering
+    http/                  # HTTP handlers, routes, middleware, template rendering
     fetcher/               # implements domain.Fetcher (HTTP client)
     link_checker/          # implements domain.LinkChecker (concurrent HTTP checker)
     analyzer/              # implements domain.Analyzer (individual HTML analyzers)
+    config/                # configuration loading from environment variables
+    safedialer/            # SSRF protection — blocks private/reserved IPs at transport level
+    httpheaders/           # browser-like request headers for HTTP clients
 templates/                 # HTMX HTML templates (embedded via //go:embed)
 ```
 

@@ -18,8 +18,9 @@ internal/
     http/
       handler.go                 # HTTP handlers (index, analyze)
       routes.go                  # route registration
+      middleware.go              # RecoveryMiddleware — panic recovery
     fetcher/
-      fetcher.go                 # HTTPFetcher — implements Fetcher
+      fetcher.go                 # HTTPFetcher — implements Fetcher (with body size limit)
     analyzer/
       html_version_analyzer.go   # detects DOCTYPE / HTML version
       page_title_analyzer.go     # extracts <title>
@@ -28,6 +29,10 @@ internal/
       link_analyzer.go           # classifies links, checks accessibility
     link_checker/
       link_checker.go            # HTTPLinkChecker — bounded concurrent HEAD/GET
+    config/
+      config.go                  # LoadConfig — environment variable configuration
+    safedialer/
+      safedialer.go              # SafeDialer — SSRF protection (blocks private IPs)
     httpheaders/
       headers.go                 # browser-like request headers
 templates/
