@@ -50,6 +50,9 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, url string) (string, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
+		if resp.StatusCode == http.StatusForbidden {
+			return "", fmt.Errorf("%w: status %d", domain.ErrAccessDenied, resp.StatusCode)
+		}
 		return "", fmt.Errorf("%w: status %d", domain.ErrFetchFailed, resp.StatusCode)
 	}
 

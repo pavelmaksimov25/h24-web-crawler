@@ -1,8 +1,11 @@
 package http_test
 
 import (
+	"bytes"
 	"context"
 	"html/template"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -37,7 +40,8 @@ func (a *stubAnalyzer) Analyze(_ context.Context, _ string, _ string) (domain.Pa
 func newTestHandler(fetcher *stubFetcher, analyzer *stubAnalyzer) (*infrahttp.Handler, *http.ServeMux) {
 	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
 	svc := application.NewWebPageCrawler(fetcher, analyzer, 30*time.Second)
-	h := infrahttp.NewHandler(svc, tmpl)
+	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
+	h := infrahttp.NewHandler(svc, tmpl, logger)
 	mux := http.NewServeMux()
 	h.RegisterRoutes(mux, templates.StaticFiles)
 	return h, mux
@@ -181,6 +185,24 @@ func TestHandleAnalyze_FetchFails(t *testing.T) {
 
 	if rec.Code != http.StatusBadGateway {
 		t.Errorf("POST /analyze status = %d, want %d", rec.Code, http.StatusBadGateway)
+	}
+}
+
+func TestHandleAnalyze_AccessDenied(t *testing.T) {
+	fetcher := &stubFetcher{err: domain.ErrAccessDenied}
+	_, mux := newTestHandler(fetcher, &stubAnalyzer{})
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusForbidden {
+		t.Errorf("POST /analyze status = %d, want %d", rec.Code, http.StatusForbidden)
+	}
+	if !strings.Contains(rec.Body.String(), "blocking automated requests") {
+		t.Error("response does not contain access denied message")
 	}
 }
 
@@ -343,5 +365,58 @@ func TestHandleAnalyze_SetsHTMLContentType(t *testing.T) {
 	want := "text/html; charset=utf-8"
 	if got != want {
 		t.Errorf("Content-Type = %q, want %q", got, want)
+	}
+}
+
+func TestHandleAnalyze_LogsErrorOnFailure(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, nil))
+
+	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
+	f := &stubFetcher{err: domain.ErrFetchFailed}
+	svc := application.NewWebPageCrawler(f, &stubAnalyzer{}, 30*time.Second)
+	handler := infrahttp.NewHandler(svc, tmpl, logger)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux, templates.StaticFiles)
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	logOutput := buf.String()
+	if !strings.Contains(logOutput, "crawl failed") {
+		t.Error("expected error log entry for failed crawl")
+	}
+	if !strings.Contains(logOutput, "example.com") {
+		t.Error("expected URL in log entry")
+	}
+}
+
+func TestHandleAnalyze_LogsSuccessOnCrawl(t *testing.T) {
+	var buf bytes.Buffer
+	logger := slog.New(slog.NewJSONHandler(&buf, nil))
+
+	tmpl := template.Must(template.ParseFS(templates.Files, "*.html"))
+	f := &stubFetcher{body: "<html></html>"}
+	a := &stubAnalyzer{info: domain.PageInfo{Title: "Test", HTMLVersion: "HTML5"}}
+	svc := application.NewWebPageCrawler(f, a, 30*time.Second)
+	handler := infrahttp.NewHandler(svc, tmpl, logger)
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux, templates.StaticFiles)
+
+	form := url.Values{"url": {"https://example.com"}}
+	req := httptest.NewRequest(http.MethodPost, "/analyze", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+
+	logOutput := buf.String()
+	if !strings.Contains(logOutput, "crawl succeeded") {
+		t.Error("expected success log entry for completed crawl")
+	}
+	if !strings.Contains(logOutput, "example.com") {
+		t.Error("expected URL in log entry")
 	}
 }
