@@ -27,6 +27,13 @@ func TestHTTPFetcher_Fetch(t *testing.T) {
 			wantBody: "<html><body>hello</body></html>",
 		},
 		{
+			name: "403 forbidden",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusForbidden)
+			},
+			wantErr: domain.ErrAccessDenied,
+		},
+		{
 			name: "404 not found",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)

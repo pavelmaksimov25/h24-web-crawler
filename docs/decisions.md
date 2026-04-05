@@ -30,6 +30,10 @@ Analyzer results are merged using composable `MergeFunc` functions rather than a
 
 Use `net/http` and `html/template` directly — no web frameworks. **Why:** Fewer dependencies, long-term stability under Go's compatibility promise, and zero framework-specific knowledge required to contribute. The only external dependencies are `golang.org/x/net/html` (HTML parsing — no stdlib alternative) and `godotenv` (developer convenience for `.env` files).
 
+### Structured Logging with `log/slog`
+
+All logging uses Go's stdlib `log/slog` (available since Go 1.21) with JSON output to stderr. The logger is initialized in `main.go` and injected into handlers and middleware — no package-level globals. Request logging middleware logs method, path, status code, and duration for every request. The handler logs crawl success/failure with URL and timing. **Why:** JSON logs are machine-parseable for CloudWatch/ELK/Grafana, stderr is captured by Docker by default, and `log/slog` is stdlib — consistent with the project's "no unnecessary dependencies" principle. Dependency injection keeps the logger testable (write to `bytes.Buffer` in tests, `io.Discard` when not asserting).
+
 ### HTMX for the Frontend
 
 Server-rendered HTML with HTMX partial swaps instead of a JavaScript framework. HTMX is self-hosted — the minified JS file is embedded in the binary alongside templates via `go:embed`, eliminating CDN dependencies and supply-chain risk. **Why:** No build tooling (npm, bundlers), all logic stays in Go, the UI requirements (form + result display) don't justify a client-side framework, and self-hosting avoids SRI hash fragility and external network dependencies at runtime.
@@ -56,7 +60,7 @@ All analyzers run concurrently via goroutines, and the HTML is parsed once in th
 
 ### Domain Error Wrapping + HTTP Status Mapping
 
-Infrastructure errors are wrapped with domain sentinels (`ErrInvalidURL`, `ErrFetchFailed`, `ErrParseFailed`, `ErrLinkCheckFailed`, `ErrCrawlTimeout`). Handlers map each to a specific HTTP status code: invalid URL → 422, fetch failure → 502, parse failure → 422, crawl timeout → 504, link check failure → 502, unknown → 500. **Why:** Keeps error handling predictable across layers, gives users plain-language messages, and lets monitoring distinguish app bugs from expected target-site failures.
+Infrastructure errors are wrapped with domain sentinels (`ErrInvalidURL`, `ErrFetchFailed`, `ErrAccessDenied`, `ErrParseFailed`, `ErrLinkCheckFailed`, `ErrCrawlTimeout`). Handlers map each to a specific HTTP status code: invalid URL → 422, access denied → 403, fetch failure → 502, parse failure → 422, crawl timeout → 504, link check failure → 502, unknown → 500. `ErrAccessDenied` is a sibling of `ErrFetchFailed` (not wrapped by it) because a 403 is semantically distinct — the server responded but actively refused access, and the user needs a different message ("the website appears to be blocking automated requests") to understand why their request failed. **Why:** Keeps error handling predictable across layers, gives users plain-language messages, and lets monitoring distinguish app bugs from expected target-site failures.
 
 ### Configurable Crawl Timeout
 

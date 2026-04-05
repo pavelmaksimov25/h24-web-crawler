@@ -155,6 +155,13 @@ func TestWebPageCrawler_Crawl(t *testing.T) {
 			analyzer: &stubAnalyzer{err: domain.ErrLinkCheckFailed},
 			wantErr:  domain.ErrLinkCheckFailed,
 		},
+		{
+			name:     "access denied",
+			url:      "https://example.com",
+			fetcher:  &stubFetcher{err: domain.ErrAccessDenied},
+			analyzer: &stubAnalyzer{},
+			wantErr:  domain.ErrAccessDenied,
+		},
 	}
 
 	for _, tt := range tests {

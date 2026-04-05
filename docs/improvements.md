@@ -27,8 +27,9 @@ Prioritized by business value. The interface-driven architecture keeps most chan
 
 ## Observability & Maintainability
 
-- **Structured logging + CloudWatch** — Replace plain `log.Printf` with structured JSON logs; use CloudWatch Logs Insights for querying and CloudWatch Metrics for request latency and error-rate dashboards.
-- **Granular error reporting** — Distinguish DNS failures, timeouts, TLS errors, and HTTP status codes instead of a generic "could not reach URL" message.
+- ~~**Structured logging**~~ — Implemented: `log/slog` with JSON output to stderr; request logging middleware logs method, path, status, and duration; handler logs crawl success/failure with URL and timing.
+- ~~**Granular error reporting (partial)**~~ — Implemented: HTTP 403 (access denied) is now distinguished from generic fetch failures with a specific user-facing message. Remaining: DNS failures, TLS errors, rate limiting (429).
+- **CloudWatch integration** — Connect structured JSON logs to CloudWatch Logs Insights for querying and CloudWatch Metrics for request latency and error-rate dashboards.
 - **DI library** — Manual wiring in `main.go` works today but grows unwieldy; a DI container (e.g., `uber/fx` or `google/wire`) keeps initialization clean as the analyzer count grows.
 - **Export results** — JSON/CSV download for SEO teams, QA, and content auditors who need to aggregate findings across pages.
 - **Redirect & rate-limit handling** — URLs returning 301/302 may be falsely marked inaccessible; 429 responses should trigger backoff rather than failure.

@@ -18,7 +18,7 @@ internal/
     http/
       handler.go                 # HTTP handlers (index, analyze)
       routes.go                  # route registration
-      middleware.go              # RecoveryMiddleware — panic recovery
+      middleware.go              # RecoveryMiddleware, RequestLoggingMiddleware (slog)
     fetcher/
       fetcher.go                 # HTTPFetcher — implements Fetcher (with body size limit)
     analyzer/
@@ -138,6 +138,7 @@ classDiagram
         class Handler {
             -crawler Crawler
             -tmpl *template.Template
+            -logger *slog.Logger
             +RegisterRoutes(mux)
         }
     }

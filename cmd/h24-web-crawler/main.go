@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"html/template"
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -23,6 +24,8 @@ import (
 
 func main() {
 	_ = godotenv.Load()
+
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, nil))
 
 	cfg := config.LoadConfig()
 
@@ -48,14 +51,14 @@ func main() {
 
 	webCrawler := application.NewWebPageCrawler(pageFetcher, pageAnalyzer, cfg.CrawlTimeout)
 
-	handler := infrahttp.NewHandler(webCrawler, tmpl)
+	handler := infrahttp.NewHandler(webCrawler, tmpl, logger)
 	mux := http.NewServeMux()
 	handler.RegisterRoutes(mux, templates.StaticFiles)
 
 	addr := ":" + cfg.Port
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           infrahttp.RecoveryMiddleware(mux),
+		Handler:           infrahttp.RequestLoggingMiddleware(logger)(infrahttp.RecoveryMiddleware(logger)(mux)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      cfg.CrawlTimeout + 5*time.Second,
@@ -66,16 +69,17 @@ func main() {
 		sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 		defer stop()
 		<-sigCtx.Done()
-		log.Printf("received shutdown signal, draining connections...")
+		logger.Info("received shutdown signal, draining connections")
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := srv.Shutdown(shutdownCtx); err != nil {
-			log.Printf("graceful shutdown error: %v", err)
+			logger.Error("graceful shutdown failed", "error", err)
 		}
 	}()
 
-	log.Printf("starting server on %s", addr)
+	logger.Info("starting server", "addr", addr)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatal(err)
+		logger.Error("server failed", "error", err)
+		os.Exit(1)
 	}
 }
